@@ -1,4 +1,8 @@
-import { Activity, ArrowRight, Circle, Cloud, Headphones, HelpCircle, Mic2, Music2, Target, Usb, Users, X } from 'lucide-react'
+import { Activity, ArrowRight, Circle, Cloud, GraduationCap, Headphones, HelpCircle, Mic2, Music2, Target, Usb, Users, X } from 'lucide-react'
+import { useAcademy } from './academy/academy'
+import { levelById } from './academy/levels'
+import { CareerPanel, CoachBar, LevelResultModal } from './components/Career'
+import { useProfile } from './profile'
 import { useEffect } from 'react'
 import { Logo } from './components/Brand'
 import { Crowd } from './components/Crowd'
@@ -23,13 +27,16 @@ const PANEL_TITLE: Record<Exclude<Panel, null>, string> = {
   audio: 'Audio y cascos',
   training: 'Entrenamiento',
   help: 'Ayuda',
-  gigs: 'Bolos y carrera',
+  gigs: 'Bolos libres',
+  career: 'Carrera',
 }
 
 function enter() {
   start()
   startLoop()
   if (useMidi.getState().supported) enableMidi()
+  // la primera vez, directo al primer nivel
+  if (!Object.keys(useProfile.getState().career).length) useApp.setState({ panel: 'career' })
 }
 
 function Splash() {
@@ -61,8 +68,8 @@ function Splash() {
         </div>
         <ul className="splash-list">
           <li><Usb size={16} /> Funciona con <b>cualquier controladora MIDI</b>: se configura sola o con un asistente</li>
-          <li><Cloud size={16} /> Entra con Google y pincha la música de tu Drive, o arrastra tus archivos</li>
-          <li><Mic2 size={16} /> Bolos con reloj, informe de cada set y niveles de carrera</li>
+          <li><Cloud size={16} /> Música de práctica incluida: entra y pincha ya. También tus archivos o tu Drive</li>
+          <li><Mic2 size={16} /> <b>Modo carrera de 40 niveles</b>: del primer play a cerrar un club, midiendo cada mezcla</li>
         </ul>
         <div className="splash-actions">
           {google.configured && !google.user && (
@@ -97,6 +104,7 @@ function TopBar() {
   const panel = useApp((s) => s.panel)
   const training = useApp((s) => s.training)
   const running = useCrowd((s) => s.running)
+  const run = useAcademy((s) => s.run)
   const user = useGoogle((s) => s.user)
   const midi = useMidi()
   const open = (p: Panel) => useApp.setState({ panel: panel === p ? null : p })
@@ -106,8 +114,8 @@ function TopBar() {
       <Logo />
       <LevelBadge />
       <nav className="top-actions">
-        <button className={`top-btn ${running ? 'live' : 'cta'}`} onClick={() => open('gigs')}>
-          <Mic2 size={16} /> {running ? 'En directo' : 'Bolos'}
+        <button className={`top-btn ${run || running ? 'live' : 'cta'}`} onClick={() => open('career')}>
+          <GraduationCap size={16} /> {run ? `Nivel ${levelById(run.levelId)!.chapter}-${levelById(run.levelId)!.n}` : running ? 'En directo' : 'Carrera'}
         </button>
         <button className={`top-btn ${midi.inputs.length ? 'ok' : ''}`} onClick={() => open('midi')} title={midi.inputs.join(', ')}>
           <span className={`dot ${midi.inputs.length ? 'on' : ''} ${midi.activity % 2 ? 'blink' : ''}`} />
@@ -130,6 +138,7 @@ export default function App() {
   const panel = useApp((s) => s.panel)
   const t = useApp((s) => s.toast)
   const report = useCrowd((s) => s.report)
+  const levelResult = useAcademy((s) => s.result)
 
   useEffect(() => installKeyboard(), [])
 
@@ -145,6 +154,7 @@ export default function App() {
   return (
     <div className="app">
       <TopBar />
+      <CoachBar />
       <Crowd />
       <Waveforms />
       <main className="booth">
@@ -165,10 +175,12 @@ export default function App() {
             {panel === 'training' && <TrainingPanel />}
             {panel === 'help' && <HelpPanel />}
             {panel === 'gigs' && <GigsPanel />}
+            {panel === 'career' && <CareerPanel />}
           </div>
         </div>
       )}
-      {report && <ReportModal report={report} />}
+      {report && !levelResult && <ReportModal report={report} />}
+      <LevelResultModal />
       {t && <div className={`toast ${t.kind}`}>{t.text}</div>}
     </div>
   )

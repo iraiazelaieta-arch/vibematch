@@ -48,7 +48,7 @@ export const initialDeck = (): DeckState => ({
   version: 0,
 })
 
-export type Panel = null | 'midi' | 'audio' | 'training' | 'help' | 'gigs'
+export type Panel = null | 'midi' | 'audio' | 'training' | 'help' | 'gigs' | 'career'
 
 export interface TrainingSettings {
   hideBpm: boolean

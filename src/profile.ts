@@ -37,6 +37,8 @@ export interface SetReport {
 export interface Profile {
   xp: number
   history: SetReport[]
+  /** Estrellas conseguidas en cada nivel del modo carrera. */
+  career: Record<string, number>
   updatedAt: number
 }
 
@@ -44,9 +46,9 @@ const KEY = 'vibematch.profile'
 
 const load = (): Profile => {
   try {
-    return { xp: 0, history: [], updatedAt: 0, ...JSON.parse(localStorage.getItem(KEY) || '{}') }
+    return { xp: 0, history: [], career: {}, updatedAt: 0, ...JSON.parse(localStorage.getItem(KEY) || '{}') }
   } catch {
-    return { xp: 0, history: [], updatedAt: 0 }
+    return { xp: 0, history: [], career: {}, updatedAt: 0 }
   }
 }
 
@@ -66,5 +68,16 @@ export function mergeProfile(remote: Partial<Profile> | null) {
   const history = [...local.history, ...(remote.history || []).filter((h) => !ids.has(h.id))]
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 50)
-  useProfile.setState({ xp: Math.max(local.xp, remote.xp || 0), history, updatedAt: Date.now() })
+  const career = { ...local.career }
+  for (const [k, v] of Object.entries(remote.career || {})) career[k] = Math.max(career[k] || 0, v)
+  useProfile.setState({ xp: Math.max(local.xp, remote.xp || 0), history, career, updatedAt: Date.now() })
+}
+
+/** Guarda las estrellas de un nivel (solo si mejoran) y suma la XP. */
+export function addCareerResult(levelId: string, stars: number, xp: number) {
+  useProfile.setState((p) => ({
+    xp: p.xp + xp,
+    career: { ...p.career, [levelId]: Math.max(p.career[levelId] || 0, stars) },
+    updatedAt: Date.now(),
+  }))
 }

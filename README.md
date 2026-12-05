@@ -12,6 +12,25 @@ Vibematch es una cabina de DJ en el navegador. Conectas tu propia controladora y
 | **Vibe match** | Si la pista que entra encaja con la que suena: tonalidad (rueda Camelot), tempo y energía | Una mezcla armónica sube el hype. Un choque de tonos o un bajón de energía lo baja. |
 | **La pista** | Energía del master, graves pisados, drops, silencios y saturación | La gente entra o se va, levanta las manos y vibra con los drops. |
 
+## Modo carrera: 40 niveles
+
+Ocho capítulos que te llevan del primer play a cerrar un club. Cada nivel enseña **una** habilidad y la mide en directo con el motor de audio, así que no basta con pulsar botones: hay que hacerlo bien.
+
+| Capítulo | Qué aprendes |
+|---|---|
+| 1 · Primeros pasos | Play, CUE, crossfader, hot cues y loops |
+| 2 · El tempo | SYNC, igualar BPM a mano, empujar con el jog, rangos de tempo |
+| 3 · De oído | Beatmatching sin BPM, sin medidor de fase y por los cascos |
+| 4 · Tu primera mezcla | Blends, mezclas largas, entrar en frase, mezclar sin SYNC |
+| 5 · EQ y filtros | Graves limpios, bass swap, barridos de filtro |
+| 6 · Armonía y energía | Rueda Camelot, subir y bajar la energía, vibe match |
+| 7 · Técnicas avanzadas | Loop de rescate, beat jump, cortes, tempos altos, maratón |
+| 8 · De gira | Bolos completos con público exigente |
+
+- Cada nivel tiene objetivos medidos en vivo (fase en milisegundos, BPM, EQ, frases, tonalidad…), consejos de cómo hacerlo y hasta 3 estrellas.
+- Al superar niveles ganas XP y subes por 20 rangos, de *DJ de habitación* a *Salón de la fama*.
+- **Música de práctica incluida**: 12 pistas de deep house, house y techno (112-138 BPM) generadas en el navegador, con estructura de club (intro y outro para mezclar, frases de 16 compases, break y drop) y tonalidad conocida. No hace falta subir nada para empezar.
+
 Además:
 
 - **Bolos con reloj**: bar de warm-up, club en prime time, rave en peak time y terraza al atardecer. Cada sala pide su rango de BPM y su curva de energía. Si revientas el bar a las 21:00, se vacía.
@@ -89,8 +108,9 @@ Para probarlo en local usa `vercel dev`.
 ## Estructura del código
 
 ```
+src/academy/     Modo carrera: niveles, objetivos medidos en vivo y estrellas
 src/crowd/       El público: motor de beat match / vibe match, salas (bolos) y niveles
-src/audio/       Motor Web Audio: platos, mixer y análisis (BPM, rejilla, tonalidad, energía)
+src/audio/       Motor Web Audio: platos, mixer, análisis (BPM, rejilla, tonalidad, energía) y música de práctica
 src/midi/        Web MIDI: MIDI Learn, autoconfiguración e importador de mapeos de Mixxx
 src/google/      "Continuar con Google", Google Drive y guardado en la nube
 src/components/  Interfaz en React (la pista, los platos, el mixer, la biblioteca, los paneles)

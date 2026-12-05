@@ -307,7 +307,7 @@ export function tick(dt: number) {
 
 // ---------- bolos ----------
 
-export function startGig(gig: Gig) {
+export function startGig(gig: Gig, message?: string) {
   overlap = null
   silenceT = 0
   hasPlayed = false
@@ -316,7 +316,14 @@ export function startGig(gig: Gig) {
   stats = { trainwrecks: 0, bassClashes: 0, silences: 0, peakCrowd: 0, hypeSum: 0, hypeT: 0 }
   recentQuality = 0.8
   useCrowd.setState({ gig, running: true, elapsed: 0, hype: gig.id === 'bar' ? 25 : 40, crowd: 0.25, score: 0, combo: 0, events: [], lastTransition: null, report: null })
-  emit(`${gig.name} · ${gig.slot}. ¡Tu turno!`, 'info', 'info')
+  emit(message ?? `${gig.name} · ${gig.slot}. ¡Tu turno!`, 'info', 'info')
+}
+
+/** Para el público sin generar informe (al salir de un nivel). */
+export function stopGig() {
+  overlap = null
+  silenceT = 0
+  useCrowd.setState({ running: false })
 }
 
 function buildTips(r: SetReport): string[] {

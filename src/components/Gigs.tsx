@@ -17,19 +17,19 @@ export function LevelBadge() {
   )
 }
 
-export function GigsPanel() {
+export function GigsPanel({ embedded = false }: { embedded?: boolean }) {
   const { running, gig } = useCrowd()
   const profile = useProfile()
   const lv = levelOf(profile.xp)
   return (
-    <div className="panel-body gigs">
+    <div className={embedded ? 'gigs' : 'panel-body gigs'}>
       {running && (
         <div className="result">
           Estás pinchando en <b>{gig.name}</b>.{' '}
           <button className="primary small" onClick={() => { finishGig(); useApp.setState({ panel: null }) }}>Terminar set y ver informe</button>
         </div>
       )}
-      <h4>Elige dónde pinchas</h4>
+      <p className="muted small">Sets libres, sin objetivos: elige sala y pincha lo que quieras. Las salas se desbloquean al subir de rango.</p>
       <div className="gig-cards">
         {GIGS.map((g) => {
           const locked = lv.index < g.minLevel
@@ -50,15 +50,14 @@ export function GigsPanel() {
                 className="primary"
                 disabled={locked}
                 onClick={() => { startGig(g); useApp.setState({ panel: null }) }}
-              >{locked ? <><Lock size={14} /> Nivel {g.minLevel + 1}</> : 'Pinchar'}</button>
+              >{locked ? <><Lock size={14} /> Rango {g.minLevel + 1}</> : 'Pinchar'}</button>
             </div>
           )
         })}
       </div>
 
-      <h4>Tu carrera</h4>
-      <LevelBadge />
-      <p className="muted small">{profile.xp} XP · {profile.history.length} sets pinchados</p>
+      <h4>Tus sets</h4>
+      {!profile.history.length && <p className="muted small">Aún no has terminado ningún set.</p>}
       {profile.history.slice(0, 8).map((r) => (
         <div key={r.id} className="history-row" onClick={() => useCrowd.setState({ report: r })}>
           <span>{'★'.repeat(r.stars)}{'☆'.repeat(5 - r.stars)}</span>

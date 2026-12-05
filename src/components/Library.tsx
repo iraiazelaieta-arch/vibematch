@@ -1,4 +1,5 @@
-import { Cloud, HardDrive, Heart, Music } from 'lucide-react'
+import { Cloud, Disc3, HardDrive, Heart, Music } from 'lucide-react'
+import { DEMO_TRACKS } from '../audio/demo'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { camelot, harmonicMatch } from '../audio/analysis'
 import { getEngine } from '../audio/engine'
@@ -10,7 +11,7 @@ import { toast, useApp } from '../store'
 import type { Playlist, Track } from '../types'
 import { fmtTime } from './DeckPanel'
 
-type View = { kind: 'likes' } | { kind: 'playlist'; id: string; title: string } | { kind: 'search'; q: string } | { kind: 'local' } | { kind: 'drive' }
+type View = { kind: 'likes' } | { kind: 'playlist'; id: string; title: string } | { kind: 'search'; q: string } | { kind: 'local' } | { kind: 'drive' } | { kind: 'demo' }
 
 type ScStatus = 'checking' | 'connected' | 'disconnected' | 'unconfigured'
 
@@ -20,7 +21,7 @@ export function Library() {
   const [status, setStatus] = useState<ScStatus>('checking')
   const [user, setUser] = useState<{ username: string; avatar: string } | null>(null)
   const [playlists, setPlaylists] = useState<Playlist[]>([])
-  const [view, setView] = useState<View>({ kind: 'local' })
+  const [view, setView] = useState<View>({ kind: 'demo' })
   const [tracks, setTracks] = useState<Track[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -48,7 +49,7 @@ export function Library() {
   }, [])
 
   useEffect(() => {
-    if (view.kind === 'local' || view.kind === 'drive') return
+    if (view.kind === 'local' || view.kind === 'drive' || view.kind === 'demo') return
     let cancel = false
     setLoading(true)
     setError(null)
@@ -62,7 +63,7 @@ export function Library() {
   }, [view])
 
   const shown = useMemo(() => {
-    let list = view.kind === 'local' ? localTracks : view.kind === 'drive' ? driveTracks : tracks
+    let list = view.kind === 'demo' ? DEMO_TRACKS : view.kind === 'local' ? localTracks : view.kind === 'drive' ? driveTracks : tracks
     if (filter) {
       const f = filter.toLowerCase()
       list = list.filter((t) => `${t.title} ${t.artist} ${t.genre || ''}`.toLowerCase().includes(f))
@@ -79,7 +80,14 @@ export function Library() {
   }, [shown])
 
   useEffect(() => {
-    listRef.current?.querySelector('.row.selected')?.scrollIntoView({ block: 'nearest' })
+    // desplazamos solo la lista, no la página entera
+    const list = listRef.current
+    const row = list?.querySelector<HTMLElement>('.row.selected')
+    if (list && row) {
+      const top = row.offsetTop - list.offsetTop
+      if (top < list.scrollTop) list.scrollTop = top
+      else if (top + row.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = top + row.offsetHeight - list.clientHeight
+    }
   }, [selected])
 
   const addFiles = (files: FileList | null) => {
@@ -134,6 +142,9 @@ export function Library() {
         )}
 
         <nav className="lib-nav">
+          <button className={view.kind === 'demo' ? 'on' : ''} onClick={() => setView({ kind: 'demo' })}>
+            <span className="nav-l"><Disc3 size={15} /> Música de práctica</span> <span className="count">{DEMO_TRACKS.length}</span>
+          </button>
           <button className={isView({ kind: 'local' }) ? 'on' : ''} onClick={() => setView({ kind: 'local' })}>
             <span className="nav-l"><HardDrive size={15} /> Archivos locales</span> <span className="count">{localTracks.length}</span>
           </button>
@@ -160,7 +171,7 @@ export function Library() {
       <div className="lib-main">
         <div className="lib-toolbar">
           <strong>
-            {view.kind === 'local' ? 'Archivos locales' : view.kind === 'drive' ? 'Google Drive' : view.kind === 'likes' ? 'Me gusta' : view.kind === 'playlist' ? view.title : `Resultados: “${view.q}”`}
+            {view.kind === 'demo' ? 'Música de práctica' : view.kind === 'local' ? 'Archivos locales' : view.kind === 'drive' ? 'Google Drive' : view.kind === 'likes' ? 'Me gusta' : view.kind === 'playlist' ? view.title : `Resultados: “${view.q}”`}
           </strong>
           <input className="filter" placeholder="Filtrar…" value={filter} onChange={(e) => setFilter(e.target.value)} />
           <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>

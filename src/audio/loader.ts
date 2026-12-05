@@ -1,5 +1,6 @@
 import { downloadDriveFile } from '../google/google'
 import type { Track } from '../types'
+import { demoBuffer } from './demo'
 
 type Progress = (fraction: number) => void
 
@@ -87,6 +88,14 @@ async function fetchHls(url: string, onProgress?: Progress): Promise<ArrayBuffer
 }
 
 export async function loadTrackAudio(track: Track, ctx: BaseAudioContext, onProgress?: Progress): Promise<{ buffer: AudioBuffer; preview: boolean }> {
+  if (track.source === 'demo') {
+    onProgress?.(0.5)
+    await new Promise((r) => setTimeout(r, 30)) // deja pintar la barra antes de sintetizar
+    const buffer = demoBuffer(track.demoId || '', ctx)
+    onProgress?.(1)
+    return { buffer, preview: false }
+  }
+
   if (track.source === 'local') {
     if (!track.file) throw new Error('Archivo no disponible')
     const data = await track.file.arrayBuffer()

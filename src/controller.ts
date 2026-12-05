@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import { analyzeBuffer, type KeyInfo } from './audio/analysis'
 import type { DeckId } from './audio/deck'
 import { getEngine, hasEngine, type OutputMode, type XfCurve } from './audio/engine'
+import { demoById } from './audio/demo'
 import { loadTrackAudio } from './audio/loader'
 import { setDeck, toast, useApp } from './store'
 import type { Track } from './types'
@@ -62,6 +63,7 @@ export async function loadTrack(id: DeckId, track: Track) {
     return
   }
   const token = ++loadTokens[id]
+  syncLock[id] = false
   deck.unload()
   setDeck(id, { track, loading: 0, error: null, playing: false, bpm: 0, hotcues: [null, null, null, null], loop: null, preview: false })
   try {
@@ -72,6 +74,14 @@ export async function loadTrack(id: DeckId, track: Track) {
     setDeck(id, { loading: 0.95 })
     const analysis = await analyzeBuffer(buffer)
     if (token !== loadTokens[id]) return
+    // las pistas de práctica traen su tonalidad y energía exactas
+    const spec = track.demoId ? demoById(track.demoId) : null
+    if (spec) {
+      analysis.key = { tonic: spec.tonic, minor: spec.minor, confidence: 1 }
+      analysis.energy = Math.round((4 + spec.drive * 5.5) * 10) / 10
+      analysis.bpm = spec.bpm
+      analysis.firstBeat = 0
+    }
     deck.load(buffer, analysis)
     useTrackInfo.setState({ [track.id]: { bpm: analysis.bpm, key: analysis.key, energy: analysis.energy } })
     // mantenemos el tempo del fader
@@ -83,6 +93,7 @@ export async function loadTrack(id: DeckId, track: Track) {
       version: useApp.getState().decks[id].version + 1,
     })
     refresh(id)
+    fire('load', id)
     if (preview) toast('SoundCloud solo da un fragmento de 30 s de esta pista (contenido Go+)', 'info')
   } catch (err) {
     if (token !== loadTokens[id]) return
@@ -91,18 +102,36 @@ export async function loadTrack(id: DeckId, track: Track) {
   }
 }
 
+/** Avisos de lo que hace el DJ (para el modo carrera). */
+export type ActionType = 'play' | 'pause' | 'cue' | 'sync' | 'hotcue' | 'hotcueSet' | 'loop' | 'beatjump' | 'jog' | 'load'
+type ActionListener = (type: ActionType, id: DeckId) => void
+const actionListeners = new Set<ActionListener>()
+export function onAction(fn: ActionListener) {
+  actionListeners.add(fn)
+  return () => { actionListeners.delete(fn) }
+}
+const fire = (type: ActionType, id: DeckId) => actionListeners.forEach((f) => f(type, id))
+
+/** Tras pulsar SYNC, el plato arranca siempre en fase con el otro (como un CDJ en sync). */
+const syncLock: Record<DeckId, boolean> = { A: false, B: false }
+
 const deck = (id: DeckId) => getEngine().decks[id]
 const ready = () => hasEngine() && useApp.getState().started
 
 export const ctl = {
   play(id: DeckId) {
     if (!ready()) return
-    deck(id).togglePlay()
+    const d = deck(id)
+    d.togglePlay()
+    const o = deck(other(id))
+    if (d.playing && syncLock[id] && o.playing && d.bpm && o.bpm) d.alignPhase(o)
+    fire(d.playing ? 'play' : 'pause', id)
     refresh(id)
   },
   cueDown(id: DeckId) {
     if (!ready()) return
     deck(id).cueDown()
+    fire('cue', id)
     refresh(id)
   },
   cueUp(id: DeckId) {
@@ -121,6 +150,8 @@ export const ctl = {
     if (!d.bpm || !o.bpm) return
     const range = useApp.getState().decks[id].tempoRange
     d.syncTo(o, range)
+    syncLock[id] = true
+    fire('sync', id)
     const needed = Math.abs(d.tempo)
     if (needed > range) {
       const r = [0.08, 0.16, 0.5].find((x) => x >= needed) ?? 0.5
@@ -130,7 +161,9 @@ export const ctl = {
   },
   hotcue(id: DeckId, i: number) {
     if (!ready()) return
+    const wasSet = deck(id).hotcues[i] != null
     deck(id).hotcue(i)
+    fire(wasSet ? 'hotcue' : 'hotcueSet', id)
     refresh(id)
   },
   clearHotcue(id: DeckId, i: number) {
@@ -141,6 +174,7 @@ export const ctl = {
   autoLoop(id: DeckId, beats: number) {
     if (!ready()) return
     deck(id).autoLoop(beats)
+    fire('loop', id)
     refresh(id)
   },
   loopHalve(id: DeckId) {
@@ -161,6 +195,7 @@ export const ctl = {
   beatJump(id: DeckId, beats: number) {
     if (!ready()) return
     deck(id).beatJump(beats)
+    fire('beatjump', id)
     refresh(id)
   },
   seek(id: DeckId, t: number) {
@@ -172,6 +207,7 @@ export const ctl = {
   setTempo(id: DeckId, v: number) {
     if (!ready()) return
     const range = useApp.getState().decks[id].tempoRange
+    syncLock[id] = false
     deck(id).setTempo(clamp(v, -1, 1) * range)
     refresh(id)
   },
@@ -190,10 +226,12 @@ export const ctl = {
   bend(id: DeckId, dir: -1 | 0 | 1) {
     if (!ready()) return
     deck(id).setBend(1 + dir * 0.04)
+    if (dir) fire('jog', id)
   },
   jog(id: DeckId, delta: number) {
     if (!ready()) return
     deck(id).jog(delta)
+    fire('jog', id)
   },
   toggleQuantize(id: DeckId) {
     if (!ready()) return

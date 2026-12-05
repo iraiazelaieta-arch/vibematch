@@ -1,4 +1,5 @@
 // Bucle global: estadísticas de entrenamiento y reacción del público.
+import { tick as academyTick } from './academy/academy'
 import { tick as crowdTick } from './crowd/crowd'
 import { training } from './training'
 
@@ -14,6 +15,7 @@ export function startLoop() {
     last = now
     training.tick(dt)
     crowdTick(dt)
+    academyTick(dt)
   }
   requestAnimationFrame(step)
 }

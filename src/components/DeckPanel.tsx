@@ -1,4 +1,4 @@
-import { Crosshair, Music, Music2, Pause, Play, Repeat, Zap } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Crosshair, Minus, Music, Music2, Pause, Play, Plus, Repeat, Zap } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { camelotName, keyName, shiftedKey } from '../audio/analysis'
 import type { DeckId } from '../audio/deck'
@@ -7,7 +7,7 @@ import { ctl, loadTrack } from '../controller'
 import { useApp } from '../store'
 import type { Track } from '../types'
 import { Fader } from './Fader'
-import { HOTCUE_COLORS } from './Waveforms'
+import { HOTCUE_COLORS, WAVE, waveColumn } from './Waveforms'
 
 export const fmtTime = (s: number) => {
   if (!isFinite(s) || s < 0) s = 0
@@ -46,7 +46,7 @@ function Overview({ id }: { id: DeckId }) {
       const n = a.low.length
       const per = n / w
       for (let x = 0; x < w; x++) {
-        let max = 0
+        let max = -1
         let idx = Math.floor(x * per)
         const end = Math.min(n, Math.floor((x + 1) * per))
         let maxI = idx
@@ -54,9 +54,7 @@ function Overview({ id }: { id: DeckId }) {
           const v = a.low[idx] * 0.9 + a.mid[idx] * 0.7 + a.high[idx] * 0.5
           if (v > max) { max = v; maxI = idx }
         }
-        const hh = Math.min(1, max * 0.85) * (h / 2)
-        g.fillStyle = a.colors[maxI] || '#555'
-        g.fillRect(x, h / 2 - hh, 1, hh * 2)
+        waveColumn(g, x, h / 2, h / 2 - 2 * dpr, a.low[maxI], a.mid[maxI], a.high[maxI], WAVE[id], false, 1, 0.7)
       }
     }
     staticImg.current = off
@@ -74,7 +72,7 @@ function Overview({ id }: { id: DeckId }) {
       g.drawImage(staticImg.current, 0, 0)
       if (!d.duration) return
       const x = (d.position / d.duration) * cv.width
-      g.fillStyle = 'rgba(0,0,0,0.45)'
+      g.fillStyle = 'rgba(12,12,15,0.62)'
       g.fillRect(0, 0, x, cv.height)
       const mark = (t: number, c: string) => {
         g.fillStyle = c
@@ -110,7 +108,9 @@ function Overview({ id }: { id: DeckId }) {
 
 function JogWheel({ id }: { id: DeckId }) {
   const ref = useRef<HTMLDivElement>(null)
-  const marker = useRef<HTMLDivElement>(null)
+  const platter = useRef<HTMLDivElement>(null)
+  const ring = useRef<HTMLDivElement>(null)
+  const time = useRef<HTMLDivElement>(null)
   const last = useRef<number | null>(null)
 
   useEffect(() => {
@@ -118,7 +118,10 @@ function JogWheel({ id }: { id: DeckId }) {
     const draw = () => {
       raf = requestAnimationFrame(draw)
       const d = getEngine().decks[id]
-      if (marker.current) marker.current.style.transform = `rotate(${(d.position * 200) % 360}deg)`
+      // 33⅓ rpm: una vuelta cada 1,8 s de pista
+      if (platter.current) platter.current.style.transform = `rotate(${(d.position / 1.8) * 360}deg)`
+      if (ring.current) ring.current.style.setProperty('--prog', d.duration ? String(d.position / d.duration) : '0')
+      if (time.current) time.current.textContent = d.duration ? `-${fmtTime(d.duration - d.position).slice(0, -2)}` : ''
     }
     draw()
     return () => cancelAnimationFrame(raf)
@@ -150,10 +153,14 @@ function JogWheel({ id }: { id: DeckId }) {
       onPointerUp={() => (last.current = null)}
       onWheel={(e) => ctl.jog(id, -Math.sign(e.deltaY) * 3)}
     >
-      <div className="jog-ring">
-        <div ref={marker} className="jog-marker" />
+      <div ref={ring} className="jog-ring" />
+      <div ref={platter} className="jog-platter">
+        <div className="jog-marker" />
       </div>
-      <div className="jog-center">{id}</div>
+      <div className="jog-center">
+        <span className="jog-letter">{id}</span>
+        <span ref={time} className="jog-time" />
+      </div>
     </div>
   )
 }
@@ -162,6 +169,7 @@ export function DeckPanel({ id }: { id: DeckId }) {
   useTick(100)
   const ds = useApp((s) => s.decks[id])
   const hideBpm = useApp((s) => s.training.hideBpm)
+  const noSync = useApp((s) => s.training.noSync)
   const [dragOver, setDragOver] = useState(false)
   const d = getEngine().decks[id]
   const pos = d.position
@@ -238,74 +246,73 @@ export function DeckPanel({ id }: { id: DeckId }) {
         <span className={remain < 30 && ds.playing ? 'warn-text' : ''}>-{fmtTime(remain)}</span>
       </div>
 
-      <div className="deck-body">
-        <div className="deck-left">
+      <div className="deck-main">
+        <div className="jog-area">
           <JogWheel id={id} />
-          <div className="transport">
-            <button
-              className="btn-cue"
-              onPointerDown={() => ctl.cueDown(id)}
-              onPointerUp={() => ctl.cueUp(id)}
-              onPointerLeave={() => ds.playing && ctl.cueUp(id)}
-            >CUE</button>
-            <button className={`btn-play ${ds.playing ? 'on' : ''}`} onClick={() => ctl.play(id)}>{ds.playing ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}</button>
-          </div>
         </div>
-
-        <div className="deck-right">
-          <div className="pads">
-            {ds.hotcues.map((h, i) => (
-              <button
-                key={i}
-                className={`pad ${h != null ? 'set' : ''}`}
-                style={h != null ? { background: HOTCUE_COLORS[i], color: '#000' } : { borderColor: HOTCUE_COLORS[i] }}
-                onClick={(e) => (e.shiftKey ? ctl.clearHotcue(id, i) : ctl.hotcue(id, i))}
-                onContextMenu={(e) => { e.preventDefault(); ctl.clearHotcue(id, i) }}
-                title="Clic: fijar/saltar · Clic derecho o Shift+clic: borrar"
-              >{i + 1}</button>
-            ))}
-          </div>
-          <div className="loops">
-            {[1, 2, 4, 8, 16].map((b) => (
-              <button key={b} className={ds.loop?.active && ds.loop.beats === b ? 'on' : ''} onClick={() => ctl.autoLoop(id, b)}>{b}</button>
-            ))}
-            <button onClick={() => ctl.loopHalve(id)} title="Loop ÷2">½</button>
-            <button onClick={() => ctl.loopDouble(id)} title="Loop ×2">×2</button>
-            <button className={ds.loop?.active ? 'on' : ''} onClick={() => ctl.reloop(id)} title="Reloop / salir"><Repeat size={14} /></button>
-          </div>
-          <div className="row-btns">
-            <button onClick={() => ctl.beatJump(id, -16)} title="Saltar 16 beats atrás">«16</button>
-            <button onClick={() => ctl.beatJump(id, -4)} title="Saltar 4 beats atrás">‹4</button>
-            <button onClick={() => ctl.beatJump(id, 4)} title="Saltar 4 beats adelante">4›</button>
-            <button onClick={() => ctl.beatJump(id, 16)} title="Saltar 16 beats adelante">16»</button>
-            <button className={ds.quantize ? 'on small' : 'small'} onClick={() => ctl.toggleQuantize(id)} title="Cuantizar cues y loops a la rejilla">Q</button>
-          </div>
-          <details className="grid-tools">
-            <summary>Rejilla / BPM</summary>
-            <div className="row-btns">
-              <button onClick={() => ctl.bpmScale(id, 0.5)}>/2</button>
-              <button onClick={() => ctl.bpmScale(id, 2)}>×2</button>
-              <button onClick={() => ctl.gridShift(id, -5)} title="Mover rejilla −5 ms">◂</button>
-              <button onClick={() => ctl.gridShift(id, 5)} title="Mover rejilla +5 ms">▸</button>
-              <button onClick={() => ctl.gridHere(id)} title="Poner un beat donde está la aguja"><Crosshair size={14} /></button>
-              <TapTempo id={id} />
-            </div>
-          </details>
-        </div>
-
         <div className="tempo-col">
-          <button className={`btn-sync ${useApp.getState().training.noSync ? 'disabled' : ''}`} onClick={() => ctl.sync(id)}>SYNC</button>
-          <span className="tempo-label">−</span>
+          <button className="small range" onClick={() => ctl.cycleTempoRange(id)} title="Rango del fader de tempo">±{Math.round(ds.tempoRange * 100)}%</button>
           <Fader vertical className="tempo" min={-1} max={1} value={ds.tempoRange ? ds.tempo / ds.tempoRange : 0} onChange={(v) => ctl.setTempo(id, v)} defaultValue={0} title="Tempo (doble clic = 0)" />
-          <span className="tempo-label">+</span>
-          <div className="tempo-val">{hideBpm ? '??' : `${ds.tempo >= 0 ? '+' : ''}${(ds.tempo * 100).toFixed(2)}%`}</div>
-          <button className="small" onClick={() => ctl.cycleTempoRange(id)} title="Rango del fader de tempo">±{Math.round(ds.tempoRange * 100)}%</button>
+          <div className="tempo-val">{hideBpm ? '??' : `${ds.tempo >= 0 ? '+' : ''}${(ds.tempo * 100).toFixed(1)}%`}</div>
           <div className="bend">
-            <button onPointerDown={() => ctl.bend(id, -1)} onPointerUp={() => ctl.bend(id, 0)} onPointerLeave={() => ctl.bend(id, 0)} title="Frenar (pitch bend)">−</button>
-            <button onPointerDown={() => ctl.bend(id, 1)} onPointerUp={() => ctl.bend(id, 0)} onPointerLeave={() => ctl.bend(id, 0)} title="Acelerar (pitch bend)">+</button>
+            <button onPointerDown={() => ctl.bend(id, -1)} onPointerUp={() => ctl.bend(id, 0)} onPointerLeave={() => ctl.bend(id, 0)} title="Frenar (pitch bend)"><Minus size={13} /></button>
+            <button onPointerDown={() => ctl.bend(id, 1)} onPointerUp={() => ctl.bend(id, 0)} onPointerLeave={() => ctl.bend(id, 0)} title="Acelerar (pitch bend)"><Plus size={13} /></button>
           </div>
         </div>
       </div>
+
+      <div className="transport">
+        <button
+          className="btn-cue"
+          onPointerDown={() => ctl.cueDown(id)}
+          onPointerUp={() => ctl.cueUp(id)}
+          onPointerLeave={() => ds.playing && ctl.cueUp(id)}
+        >CUE</button>
+        <button className={`btn-play ${ds.playing ? 'on' : ''}`} onClick={() => ctl.play(id)} aria-label={ds.playing ? 'Pausa' : 'Play'}>{ds.playing ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}</button>
+        <span className="grow" />
+        <button className={`btn-sync ${noSync ? 'disabled' : ''}`} onClick={() => ctl.sync(id)}>SYNC</button>
+        <button className={`btn-q ${ds.quantize ? 'on' : ''}`} onClick={() => ctl.toggleQuantize(id)} title="Cuantizar cues y loops a la rejilla">Q</button>
+      </div>
+
+      <div className="pad-label">Hot cues</div>
+      <div className="pads">
+        {ds.hotcues.map((h, i) => (
+          <button
+            key={i}
+            className={`pad ${h != null ? 'set' : ''}`}
+            style={{ ['--pc' as string]: HOTCUE_COLORS[i] }}
+            onClick={(e) => (e.shiftKey ? ctl.clearHotcue(id, i) : ctl.hotcue(id, i))}
+            onContextMenu={(e) => { e.preventDefault(); ctl.clearHotcue(id, i) }}
+            title="Clic: fijar/saltar · Clic derecho o Shift+clic: borrar"
+          >{i + 1}</button>
+        ))}
+      </div>
+      <div className="pad-label">Loop y saltos</div>
+      <div className="loops">
+        {[1, 2, 4, 8, 16].map((b) => (
+          <button key={b} className={ds.loop?.active && ds.loop.beats === b ? 'on' : ''} onClick={() => ctl.autoLoop(id, b)}>{b}</button>
+        ))}
+        <button onClick={() => ctl.loopHalve(id)} title="Loop ÷2">½</button>
+        <button onClick={() => ctl.loopDouble(id)} title="Loop ×2">×2</button>
+        <button className={ds.loop?.active ? 'on' : ''} onClick={() => ctl.reloop(id)} title="Reloop / salir"><Repeat size={14} /></button>
+      </div>
+      <div className="row-btns">
+        <button onClick={() => ctl.beatJump(id, -16)} title="Saltar 16 beats atrás"><ChevronsLeft size={14} />16</button>
+        <button onClick={() => ctl.beatJump(id, -4)} title="Saltar 4 beats atrás"><ChevronLeft size={14} />4</button>
+        <button onClick={() => ctl.beatJump(id, 4)} title="Saltar 4 beats adelante">4<ChevronRight size={14} /></button>
+        <button onClick={() => ctl.beatJump(id, 16)} title="Saltar 16 beats adelante">16<ChevronsRight size={14} /></button>
+      </div>
+      <details className="grid-tools">
+        <summary>Ajustar rejilla y BPM</summary>
+        <div className="row-btns">
+          <button onClick={() => ctl.bpmScale(id, 0.5)}>/2</button>
+          <button onClick={() => ctl.bpmScale(id, 2)}>×2</button>
+          <button onClick={() => ctl.gridShift(id, -5)} title="Mover rejilla −5 ms"><ChevronLeft size={14} /></button>
+          <button onClick={() => ctl.gridShift(id, 5)} title="Mover rejilla +5 ms"><ChevronRight size={14} /></button>
+          <button onClick={() => ctl.gridHere(id)} title="Poner un beat donde está la aguja"><Crosshair size={14} /></button>
+          <TapTempo id={id} />
+        </div>
+      </details>
     </section>
   )
 }

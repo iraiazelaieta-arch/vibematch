@@ -6,6 +6,31 @@ import { useApp } from '../store'
 import { training } from '../training'
 
 const COLORS: Record<DeckId, string> = { A: '#c8ff2e', B: '#ff3d7f' }
+/** Capas de la onda por plato: graves (fuera), medios y agudos (dentro). */
+export const WAVE: Record<DeckId, { low: string; mid: string; high: string; past: string }> = {
+  A: { low: '#5f7f12', mid: '#c8ff2e', high: '#f3ffd0', past: 'rgba(200,255,46,0.22)' },
+  B: { low: '#8c1640', mid: '#ff3d7f', high: '#ffe0ea', past: 'rgba(255,61,127,0.22)' },
+}
+
+/** Dibuja una columna de onda en 3 capas proporcionales a las bandas. */
+export function waveColumn(g: CanvasRenderingContext2D, x: number, mid: number, half: number, l: number, m: number, hi: number, pal: (typeof WAVE)['A'], past: boolean, colW = 1, gain = 0.85) {
+  const amp = Math.min(1, (l * 0.9 + m * 0.7 + hi * 0.5) * gain)
+  const sum = l + m + hi || 1
+  const H = amp * half
+  if (past) {
+    g.fillStyle = pal.past
+    g.fillRect(x, mid - H, colW, H * 2)
+    return
+  }
+  g.fillStyle = pal.low
+  g.fillRect(x, mid - H, colW, H * 2)
+  const hm = H * Math.min(1, ((m + hi) / sum) * 1.1)
+  g.fillStyle = pal.mid
+  g.fillRect(x, mid - hm, colW, hm * 2)
+  const hh = H * Math.min(1, (hi / sum) * 1.4)
+  g.fillStyle = pal.high
+  g.fillRect(x, mid - hh, colW, hh * 2)
+}
 
 function drawDeck(g: CanvasRenderingContext2D, d: Deck, y0: number, h: number, w: number, windowSec: number, showGrid: boolean) {
   const mid = y0 + h / 2
@@ -13,9 +38,11 @@ function drawDeck(g: CanvasRenderingContext2D, d: Deck, y0: number, h: number, w
   g.fillRect(0, y0, w, h)
   const a = d.analysis
   if (!a || !d.buffer) {
-    g.fillStyle = '#3a4150'
+    g.fillStyle = 'rgba(255,255,255,0.05)'
+    g.fillRect(0, mid, w, 1)
+    g.fillStyle = '#55525e'
     g.font = '500 12px "Inter Variable", system-ui'
-    g.fillText(`Plato ${d.id}: arrastra una pista aquí o pulsa "${d.id}" en la biblioteca`, 12, mid + 4)
+    g.fillText(`Plato ${d.id} vacío · carga una pista desde la biblioteca`, 16, mid - 8)
     return
   }
   const pos = d.position
@@ -37,10 +64,7 @@ function drawDeck(g: CanvasRenderingContext2D, d: Deck, y0: number, h: number, w
     if (t < 0) continue
     const i = Math.floor(t / BIN_SEC)
     if (i >= n) break
-    const amp = Math.min(1, (a.low[i] * 0.9 + a.mid[i] * 0.7 + a.high[i] * 0.5) * 0.85)
-    const hh = amp * (h / 2 - 2)
-    g.fillStyle = t < pos ? 'rgba(130,140,160,0.55)' : a.colors[i]
-    g.fillRect(x, mid - hh, 1, hh * 2)
+    waveColumn(g, x, mid, h / 2 - 3, a.low[i], a.mid[i], a.high[i], WAVE[d.id], t < pos)
   }
 
   // rejilla de beats
@@ -52,7 +76,7 @@ function drawDeck(g: CanvasRenderingContext2D, d: Deck, y0: number, h: number, w
       const x = (t - t0) / secPerPx
       if (x > w) break
       const bar = ((k % 4) + 4) % 4 === 0
-      g.fillStyle = bar ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.18)'
+      g.fillStyle = bar ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.14)'
       g.fillRect(Math.round(x), y0, bar ? 2 : 1, bar ? h : h * 0.18)
       if (!bar) g.fillRect(Math.round(x), y0 + h * 0.82, 1, h * 0.18)
       k++
