@@ -1,4 +1,4 @@
-# 🎧 Vibematch
+# Vibematch
 
 **Pincha delante de un público que siente tu mezcla.**
 
@@ -8,9 +8,9 @@ Vibematch es una cabina de DJ en el navegador. Conectas tu propia controladora y
 
 | | Qué mide | Cómo reacciona la pista |
 |---|---|---|
-| 🥁 **Beat match** | El desfase en milisegundos y la diferencia de tempo mientras suenan dos pistas | Si lo cuadras, la gente salta. Si los bombos galopan, salta el aviso de **tren descarrilado** y se te va el público. |
-| 🎼 **Vibe match** | Si la pista que entra encaja con la que suena: tonalidad (rueda Camelot), tempo y energía | Una mezcla armónica sube el hype. Un choque de tonos o un bajón de energía lo baja. |
-| 💃 **La pista** | Energía del master, graves pisados, drops, silencios y saturación | La gente entra o se va, levanta las manos y vibra con los drops. |
+| **Beat match** | El desfase en milisegundos y la diferencia de tempo mientras suenan dos pistas | Si lo cuadras, la gente salta. Si los bombos galopan, salta el aviso de **tren descarrilado** y se te va el público. |
+| **Vibe match** | Si la pista que entra encaja con la que suena: tonalidad (rueda Camelot), tempo y energía | Una mezcla armónica sube el hype. Un choque de tonos o un bajón de energía lo baja. |
+| **La pista** | Energía del master, graves pisados, drops, silencios y saturación | La gente entra o se va, levanta las manos y vibra con los drops. |
 
 Además:
 
@@ -27,7 +27,8 @@ Además:
 ## Tu controladora, sin complicaciones
 
 - **Plug & play**: al conectarla por USB, Vibematch reconoce el modelo y descarga su mapeo de la comunidad [Mixxx](https://github.com/mixxxdj/mixxx). Hay unos 140 modelos: Pioneer DDJ-400/FLX4/SB3, Numark Mixtrack, Hercules Inpulse, Traktor, Reloop, Denon…
-- Si tu modelo no aparece, usa el **MIDI Learn**: pulsas "Aprender" y mueves el control.
+- Si tu modelo no aparece, el **asistente** te pide que toques cada control uno a uno (unos 2 minutos). También puedes usar el MIDI Learn control a control.
+- **Varias controladoras a la vez**: cada una guarda su propio mapeo.
 - Puedes importar y exportar mapeos en JSON o en el formato `.midi.xml` de Mixxx.
 - **Cascos por la controladora**: modo de 4 canales, con el master por las salidas 1-2 y la pre-escucha por las 3-4. Sin controladora tienes el modo "cascos divididos".
 - Funciona en Chrome y Edge de escritorio. Safari no tiene Web MIDI.

@@ -1,3 +1,5 @@
+import { Gauge, Lock, Share2, Timer, Users, Zap } from 'lucide-react'
+import { GIG_ICONS } from './Brand'
 import { finishGig, startGig, useCrowd } from '../crowd/crowd'
 import { GIGS, levelOf } from '../crowd/gigs'
 import { useProfile, type SetReport } from '../profile'
@@ -33,22 +35,22 @@ export function GigsPanel() {
           const locked = lv.index < g.minLevel
           return (
             <div key={g.id} className={`gig-card ${locked ? 'locked' : ''}`}>
-              <div className="gig-emoji">{g.emoji}</div>
+              <div className={`gig-emoji gig-${g.id}`}><GigIcon icon={g.icon} /></div>
               <div className="gig-info">
                 <div className="gig-title">{g.name} <span className="muted">· {g.slot}</span></div>
                 <p>{g.description}</p>
                 <div className="gig-meta">
-                  {g.id !== 'free' && <span>🎚 {g.bpm[0]}-{g.bpm[1]} BPM</span>}
-                  <span>⚡ {g.energy[0]} → {g.energy[1]}</span>
-                  <span>💃 {g.capacity}</span>
-                  {g.minutes && <span>⏱ {g.minutes} min</span>}
+                  {g.id !== 'free' && <span><Gauge size={12} /> {g.bpm[0]}–{g.bpm[1]} BPM</span>}
+                  <span><Zap size={12} /> energía {g.energy[0]} → {g.energy[1]}</span>
+                  <span><Users size={12} /> {g.capacity}</span>
+                  {g.minutes && <span><Timer size={12} /> {g.minutes} min</span>}
                 </div>
               </div>
               <button
                 className="primary"
                 disabled={locked}
                 onClick={() => { startGig(g); useApp.setState({ panel: null }) }}
-              >{locked ? `🔒 Nv ${g.minLevel + 1}` : 'Pinchar'}</button>
+              >{locked ? <><Lock size={14} /> Nivel {g.minLevel + 1}</> : 'Pinchar'}</button>
             </div>
           )
         })}
@@ -75,8 +77,8 @@ function Sparkline({ values }: { values: number[] }) {
   const pts = values.map((v, i) => `${(i / (values.length - 1)) * w},${h - (v / 100) * h}`).join(' ')
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="spark" preserveAspectRatio="none">
-      <polyline points={`0,${h} ${pts} ${w},${h}`} fill="rgba(43,212,255,0.15)" stroke="none" />
-      <polyline points={pts} fill="none" stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      <polyline points={`0,${h} ${pts} ${w},${h}`} fill="rgba(200,255,46,0.12)" stroke="none" />
+      <polyline points={pts} fill="none" stroke="var(--a)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
     </svg>
   )
 }
@@ -84,7 +86,7 @@ function Sparkline({ values }: { values: number[] }) {
 export function ReportModal({ report }: { report: SetReport }) {
   const close = () => useCrowd.setState({ report: null })
   const share = async () => {
-    const text = `🎧 Acabo de pinchar en "${report.gigName}" en Vibematch: ${'★'.repeat(report.stars)} · ${report.score.toLocaleString('es')} puntos · ${report.peakCrowd}/${report.capacity} personas bailando.`
+    const text = `Acabo de pinchar en "${report.gigName}" en Vibematch: ${'★'.repeat(report.stars)} · ${report.score.toLocaleString('es')} puntos · ${report.peakCrowd}/${report.capacity} personas bailando.`
     try {
       if (navigator.share) await navigator.share({ text, url: location.origin })
       else { await navigator.clipboard.writeText(`${text} ${location.origin}`); alert('Copiado al portapapeles') }
@@ -129,10 +131,15 @@ export function ReportModal({ report }: { report: SetReport }) {
         <h4>Para tu próximo set</h4>
         <ul className="tips">{report.tips.map((t, i) => <li key={i}>{t}</li>)}</ul>
         <div className="report-actions">
-          <button onClick={share}>Compartir</button>
+          <button onClick={share}><Share2 size={15} /> Compartir</button>
           <button className="primary" onClick={close}>Seguir pinchando</button>
         </div>
       </div>
     </div>
   )
+}
+
+function GigIcon({ icon }: { icon: keyof typeof GIG_ICONS }) {
+  const I = GIG_ICONS[icon]
+  return <I size={24} />
 }

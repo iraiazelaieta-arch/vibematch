@@ -1,3 +1,4 @@
+import { Headphones } from 'lucide-react'
 import type { DeckId } from '../audio/deck'
 import { getEngine } from '../audio/engine'
 import { ctl } from '../controller'
@@ -26,7 +27,7 @@ function Channel({ id }: { id: DeckId }) {
         ))}
       </div>
       <Knob label="FILTER" value={ds.filter} onChange={(v) => ctl.setFilter(id, v)} color="#c9a7ff" format={(v) => (Math.abs(v) < 0.03 ? 'OFF' : v < 0 ? 'LPF' : 'HPF')} />
-      <button className={`btn-pfl ${ds.pfl ? 'on' : ''}`} onClick={() => ctl.togglePfl(id)} title="Escuchar este canal por los cascos">🎧 CUE</button>
+      <button className={`btn-pfl ${ds.pfl ? 'on' : ''}`} onClick={() => ctl.togglePfl(id)} title="Escuchar este canal por los cascos"><Headphones size={14} /> Cue</button>
       <div className="fader-row">
         <Meter analyser={getEngine().decks[id].meter} height={130} />
         <Fader vertical className="channel-fader" value={1 - ds.volume} onChange={(v) => ctl.setVolume(id, 1 - v)} title={`Volumen canal ${id}`} />
@@ -44,10 +45,10 @@ export function Mixer() {
         <div className="mixer-master">
           <Knob label="MASTER" value={s.master} min={0} max={1} defaultValue={0.8} bipolar={false} onChange={ctl.setMaster} color="#fff" />
           <Meter analyser={getEngine().masterMeter} height={110} />
-          <Knob label="CUE/MST" value={s.cueMix} min={0} max={1} defaultValue={0} bipolar={false} onChange={ctl.setCueMix} color="#ffd23d" format={(v) => (v < 0.05 ? 'solo cue' : v > 0.95 ? 'solo master' : 'mezcla')} />
-          <Knob label="CASCOS" value={s.hpVol} min={0} max={1} defaultValue={0.8} bipolar={false} onChange={ctl.setHpVol} color="#ffd23d" />
+          <Knob label="CUE/MST" value={s.cueMix} min={0} max={1} defaultValue={0} bipolar={false} onChange={ctl.setCueMix} color="var(--warn)" format={(v) => (v < 0.05 ? 'solo cue' : v > 0.95 ? 'solo master' : 'mezcla')} />
+          <Knob label="CASCOS" value={s.hpVol} min={0} max={1} defaultValue={0.8} bipolar={false} onChange={ctl.setHpVol} color="var(--warn)" />
           {s.outputMode === 'stereo' && (s.decks.A.pfl || s.decks.B.pfl) && (
-            <button className="hint" onClick={() => useApp.setState({ panel: 'audio' })}>Configura los cascos ⚙</button>
+            <button className="hint" onClick={() => useApp.setState({ panel: 'audio' })}>Configurar cascos</button>
           )}
         </div>
         <Channel id="B" />

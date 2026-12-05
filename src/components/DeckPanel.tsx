@@ -1,3 +1,4 @@
+import { Crosshair, Music, Music2, Pause, Play, Repeat, Zap } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { camelotName, keyName, shiftedKey } from '../audio/analysis'
 import type { DeckId } from '../audio/deck'
@@ -79,13 +80,13 @@ function Overview({ id }: { id: DeckId }) {
         g.fillStyle = c
         g.fillRect((t / d.duration) * cv.width - 1, 0, 2, cv.height)
       }
-      mark(d.cuePoint, '#ffb02e')
+      mark(d.cuePoint, '#ffb020')
       d.hotcues.forEach((hc, i) => hc != null && mark(hc, HOTCUE_COLORS[i]))
       g.fillStyle = '#fff'
       g.fillRect(x - 1, 0, 2, cv.height)
       // aviso de final de pista (últimos 30 s)
       if (d.duration - d.position < 30 && d.playing && Math.floor(performance.now() / 400) % 2) {
-        g.strokeStyle = '#ff3b3b'
+        g.strokeStyle = '#ff4d4d'
         g.lineWidth = 4
         g.strokeRect(0, 0, cv.width, cv.height)
       }
@@ -198,7 +199,7 @@ export function DeckPanel({ id }: { id: DeckId }) {
     >
       <header className="deck-head">
         <div className="deck-letter">{id}</div>
-        {t?.artwork ? <img className="art" src={t.artwork} alt="" /> : <div className="art art-empty">♪</div>}
+        {t?.artwork ? <img className="art" src={t.artwork} alt="" /> : <div className="art art-empty"><Music size={18} /></div>}
         <div className="deck-title">
           <div className="title">{t ? t.title : 'Sin pista'}</div>
           <div className="artist">
@@ -208,9 +209,9 @@ export function DeckPanel({ id }: { id: DeckId }) {
           {an && effKey && (
             <div className="deck-tags">
               <span className="tag key" title={`Tonalidad: ${keyName(effKey)}${effKey.semis ? ` (movida ${effKey.semis > 0 ? '+' : ''}${effKey.semis} semitono por el tempo; original ${keyName(an.key)})` : ''}`}>
-                🎼 {camelotName(effKey)}{effKey.semis ? <em> ({effKey.semis > 0 ? '+' : ''}{effKey.semis})</em> : null}
+                <Music2 size={11} /> {camelotName(effKey)}{effKey.semis ? <em> ({effKey.semis > 0 ? '+' : ''}{effKey.semis})</em> : null}
               </span>
-              <span className="tag energy" title="Energía de la pista (1-10)">⚡ {an.energy.toFixed(1)}</span>
+              <span className="tag energy" title="Energía de la pista (1-10)"><Zap size={11} /> {an.energy.toFixed(1)}</span>
             </div>
           )}
         </div>
@@ -218,7 +219,7 @@ export function DeckPanel({ id }: { id: DeckId }) {
           {hideBpm ? <div className="bpm-big">?.??</div> : <div className="bpm-big">{ds.bpm ? curBpm.toFixed(2) : '—'}</div>}
           <div className="bpm-sub">
             {hideBpm ? 'BPM oculto' : ds.bpm ? `orig ${ds.bpm.toFixed(2)}` : 'BPM'}
-            {ds.bpm > 0 && ds.bpmConfidence < 0.3 && !hideBpm ? ' ⚠' : ''}
+            {ds.bpm > 0 && ds.bpmConfidence < 0.3 && !hideBpm ? ' · revisar' : ''}
           </div>
         </div>
       </header>
@@ -247,7 +248,7 @@ export function DeckPanel({ id }: { id: DeckId }) {
               onPointerUp={() => ctl.cueUp(id)}
               onPointerLeave={() => ds.playing && ctl.cueUp(id)}
             >CUE</button>
-            <button className={`btn-play ${ds.playing ? 'on' : ''}`} onClick={() => ctl.play(id)}>{ds.playing ? '❚❚' : '▶'}</button>
+            <button className={`btn-play ${ds.playing ? 'on' : ''}`} onClick={() => ctl.play(id)}>{ds.playing ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}</button>
           </div>
         </div>
 
@@ -270,7 +271,7 @@ export function DeckPanel({ id }: { id: DeckId }) {
             ))}
             <button onClick={() => ctl.loopHalve(id)} title="Loop ÷2">½</button>
             <button onClick={() => ctl.loopDouble(id)} title="Loop ×2">×2</button>
-            <button className={ds.loop?.active ? 'on' : ''} onClick={() => ctl.reloop(id)} title="Reloop / salir">⟲</button>
+            <button className={ds.loop?.active ? 'on' : ''} onClick={() => ctl.reloop(id)} title="Reloop / salir"><Repeat size={14} /></button>
           </div>
           <div className="row-btns">
             <button onClick={() => ctl.beatJump(id, -16)} title="Saltar 16 beats atrás">«16</button>
@@ -286,7 +287,7 @@ export function DeckPanel({ id }: { id: DeckId }) {
               <button onClick={() => ctl.bpmScale(id, 2)}>×2</button>
               <button onClick={() => ctl.gridShift(id, -5)} title="Mover rejilla −5 ms">◂</button>
               <button onClick={() => ctl.gridShift(id, 5)} title="Mover rejilla +5 ms">▸</button>
-              <button onClick={() => ctl.gridHere(id)} title="Poner un beat donde está la aguja">⌖</button>
+              <button onClick={() => ctl.gridHere(id)} title="Poner un beat donde está la aguja"><Crosshair size={14} /></button>
               <TapTempo id={id} />
             </div>
           </details>

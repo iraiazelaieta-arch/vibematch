@@ -62,7 +62,7 @@ export function AudioPanel() {
         <input type="radio" checked={s.outputMode === 'split'} onChange={() => ctl.setOutputMode('split')} />
         <span><b>Cascos divididos</b> — con unos cascos normales: oído izquierdo = cue, derecho = master (en mono). Ideal para practicar sin controladora.</span>
       </label>
-      <p className="muted small">Pulsa <b>🎧 CUE</b> en un canal para escucharlo en los cascos. El knob <b>CUE/MST</b> mezcla cue y master.</p>
+      <p className="muted small">Pulsa <b>Cue</b> en un canal para escucharlo en los cascos. El knob <b>CUE/MST</b> mezcla cue y master.</p>
     </div>
   )
 }
@@ -72,7 +72,7 @@ export function TrainingPanel() {
   const st = useTraining()
   const [result, setResult] = useState<ReturnType<typeof training.finishChallenge>>(null)
   const set = (patch: Partial<typeof t>) => useApp.setState({ training: { ...t, ...patch } })
-  const grade = (ms: number) => (ms < 10 ? '🔥 Nivel club' : ms < 20 ? '👍 Muy bien' : ms < 40 ? '🙂 Se oye algún flam' : '😬 Se nota el tren descarrilando')
+  const grade = (ms: number) => (ms < 10 ? 'Nivel club' : ms < 20 ? 'Muy bien' : ms < 40 ? 'Se oye algún flam' : 'Se nota el tren descarrilando')
 
   return (
     <div className="panel-body training">
@@ -96,7 +96,7 @@ export function TrainingPanel() {
       )}
       {result && (
         <div className="result">
-          <div><b>Diferencia de tempo:</b> {result.bpmDiff >= 0 ? '+' : ''}{result.bpmDiff.toFixed(2)} BPM {Math.abs(result.bpmDiff) < 0.05 ? '✅' : Math.abs(result.bpmDiff) < 0.2 ? '🆗' : '❌'}</div>
+          <div><b>Diferencia de tempo:</b> {result.bpmDiff >= 0 ? '+' : ''}{result.bpmDiff.toFixed(2)} BPM <span className={Math.abs(result.bpmDiff) < 0.05 ? 'good' : Math.abs(result.bpmDiff) < 0.2 ? 'mid' : 'bad'}>{Math.abs(result.bpmDiff) < 0.05 ? 'clavado' : Math.abs(result.bpmDiff) < 0.2 ? 'casi' : 'desajustado'}</span></div>
           <div><b>Desfase medio reciente:</b> {result.phaseMs.toFixed(0)} ms — {grade(result.phaseMs)}</div>
           <div><b>Tiempo en fase:</b> {result.inPhasePct.toFixed(0)} %</div>
           <div><b>Tiempo:</b> {result.seconds.toFixed(0)} s</div>
@@ -135,7 +135,7 @@ export function HelpPanel() {
       </table>
       <h4>Cómo practicar</h4>
       <ol>
-        <li><b>Beatmatching a oído:</b> activa “Ocultar BPM” y “Desactivar SYNC”. Escucha B en los cascos (🎧 CUE), lánzalo en el primer beat de un compás y ajusta tempo hasta que los bombos no “galopen”.</li>
+        <li><b>Beatmatching a oído:</b> activa “Ocultar BPM” y “Desactivar SYNC”. Escucha B en los cascos (botón Cue), lánzalo en el primer beat de un compás y ajusta tempo hasta que los bombos no “galopen”.</li>
         <li><b>Gain staging:</b> ajusta GAIN para que ambos canales marquen parecido (zona verde/amarilla, nunca rojo).</li>
         <li><b>Transiciones con EQ:</b> nunca dos graves a la vez: quita LOW del que entra y haz el cambio de graves en el inicio de una frase (cada 16/32 beats).</li>
         <li><b>Graba tu mezcla</b> (● REC) y escúchala luego: es la forma más rápida de mejorar.</li>

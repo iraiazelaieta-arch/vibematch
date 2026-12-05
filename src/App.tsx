@@ -1,4 +1,6 @@
+import { Activity, ArrowRight, Circle, Cloud, Headphones, HelpCircle, Mic2, Music2, Target, Usb, Users, X } from 'lucide-react'
 import { useEffect } from 'react'
+import { Logo } from './components/Brand'
 import { Crowd } from './components/Crowd'
 import { DeckPanel } from './components/DeckPanel'
 import { GigsPanel, LevelBadge, ReportModal } from './components/Gigs'
@@ -36,34 +38,57 @@ function Splash() {
   useEffect(() => preloadGoogle(), [])
   return (
     <div className="splash">
+      <div className="splash-glow" aria-hidden />
       <div className="splash-card">
-        <div className="logo big">
-          <span className="disc" /> Vibematch
-        </div>
-        <p className="tagline">Pincha delante de un público que <b>siente</b> tu mezcla.</p>
+        <Logo big />
+        <h1 className="tagline">Pincha delante de un público que siente tu mezcla.</h1>
         <div className="pillars">
-          <div><b>🥁 Beat match</b><span>¿Están cuadrados tus platos? El público lo nota al milisegundo.</span></div>
-          <div><b>🎼 Vibe match</b><span>Tonalidad, tempo y energía: elige la pista que la sala necesita.</span></div>
-          <div><b>💃 La pista</b><span>La gente entra, salta y levanta las manos… o se va a la barra.</span></div>
+          <div>
+            <Activity size={20} className="pi-a" />
+            <b>Beat match</b>
+            <span>El público nota al milisegundo si tus platos están cuadrados.</span>
+          </div>
+          <div>
+            <Music2 size={20} className="pi-b" />
+            <b>Vibe match</b>
+            <span>Tonalidad, tempo y energía: elige la pista que la sala necesita.</span>
+          </div>
+          <div>
+            <Users size={20} className="pi-c" />
+            <b>La pista</b>
+            <span>La gente entra, salta y levanta las manos… o se va a la barra.</span>
+          </div>
         </div>
-        <ul>
-          <li>🎛️ Conecta <b>tu propia controladora</b>: se configura sola o con MIDI Learn</li>
-          <li>☁️ Entra con <b>Google</b> y pincha la música de tu Drive (o arrastra tus archivos)</li>
-          <li>🎤 Bolos con reloj (bar, club, rave…), informe de cada set y niveles de carrera</li>
+        <ul className="splash-list">
+          <li><Usb size={16} /> Funciona con <b>cualquier controladora MIDI</b>: se configura sola o con un asistente</li>
+          <li><Cloud size={16} /> Entra con Google y pincha la música de tu Drive, o arrastra tus archivos</li>
+          <li><Mic2 size={16} /> Bolos con reloj, informe de cada set y niveles de carrera</li>
         </ul>
         <div className="splash-actions">
           {google.configured && !google.user && (
             <button className="btn-google big" onClick={async () => { enter(); await connectGoogle() }}>
-              Continuar con Google
+              <GoogleG /> Continuar con Google
             </button>
           )}
           <button className="primary big" onClick={enter}>
             {google.configured && !google.user ? 'Entrar sin cuenta' : 'Entrar en la cabina'}
+            <ArrowRight size={18} />
           </button>
         </div>
         {!midiSupported && <p className="muted small">Para usar tu controladora, abre Vibematch en Chrome o Edge de escritorio.</p>}
       </div>
     </div>
+  )
+}
+
+function GoogleG() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden>
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+    </svg>
   )
 }
 
@@ -78,24 +103,24 @@ function TopBar() {
   const trainingOn = training.hideBpm || training.hidePhase || training.noSync
   return (
     <header className="topbar">
-      <div className="logo">
-        <span className="disc" /> Vibematch
-      </div>
+      <Logo />
       <LevelBadge />
-      <div className="top-actions">
-        <button className={`top-btn ${running ? 'ok' : 'cta'}`} onClick={() => open('gigs')}>🎤 {running ? 'Bolo en marcha' : 'Bolos'}</button>
-        <button className={`top-btn ${midi.inputs.length ? 'ok' : ''}`} onClick={() => open('midi')}>
-          <span className={`dot ${midi.inputs.length ? 'on' : ''} ${midi.activity % 2 ? 'blink' : ''}`} />
-          {midi.inputs.length ? midi.inputs[0] : 'Controladora'}
+      <nav className="top-actions">
+        <button className={`top-btn ${running ? 'live' : 'cta'}`} onClick={() => open('gigs')}>
+          <Mic2 size={16} /> {running ? 'En directo' : 'Bolos'}
         </button>
-        <button className="top-btn" onClick={() => open('audio')}>⚙ Audio</button>
-        <button className={`top-btn ${trainingOn ? 'ok' : ''}`} onClick={() => open('training')}>🎯 Entrenar</button>
+        <button className={`top-btn ${midi.inputs.length ? 'ok' : ''}`} onClick={() => open('midi')} title={midi.inputs.join(', ')}>
+          <span className={`dot ${midi.inputs.length ? 'on' : ''} ${midi.activity % 2 ? 'blink' : ''}`} />
+          {midi.inputs.length ? (midi.inputs.length > 1 ? `${midi.inputs.length} controladoras` : midi.inputs[0]) : 'Controladora'}
+        </button>
+        <button className="top-btn icon-only" onClick={() => open('audio')} title="Audio y cascos"><Headphones size={17} /></button>
+        <button className={`top-btn icon-only ${trainingOn ? 'ok' : ''}`} onClick={() => open('training')} title="Entrenamiento"><Target size={17} /></button>
         <button className={`top-btn rec ${recording ? 'on' : ''}`} onClick={ctl.toggleRecording} title="Graba lo que sale por el master">
-          ● {recording ? 'Grabando…' : 'REC'}
+          <Circle size={10} fill="currentColor" /> {recording ? 'Grabando' : 'Rec'}
         </button>
         {user?.picture && <img className="avatar" src={user.picture} alt={user.name} title={user.email} referrerPolicy="no-referrer" />}
-        <button className="top-btn" onClick={() => open('help')}>?</button>
-      </div>
+        <button className="top-btn icon-only" onClick={() => open('help')} title="Ayuda"><HelpCircle size={17} /></button>
+      </nav>
     </header>
   )
 }
@@ -133,7 +158,7 @@ export default function App() {
           <div className={`panel panel-${panel}`} onClick={(e) => e.stopPropagation()}>
             <div className="panel-head">
               <h3>{PANEL_TITLE[panel]}</h3>
-              <button className="x" onClick={() => useApp.setState({ panel: null })}>×</button>
+              <button className="x" onClick={() => useApp.setState({ panel: null })} aria-label="Cerrar"><X size={20} /></button>
             </div>
             {panel === 'midi' && <MidiPanel />}
             {panel === 'audio' && <AudioPanel />}

@@ -14,7 +14,7 @@ export interface CrowdEvent {
   id: number
   at: number
   text: string
-  emoji: string
+  icon: string
   kind: 'good' | 'bad' | 'info'
   delta: number
 }
@@ -63,9 +63,9 @@ const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 const other = (d: DeckId): DeckId => (d === 'A' ? 'B' : 'A')
 
 let evId = 0
-function emit(text: string, emoji: string, kind: CrowdEvent['kind'], delta = 0, hypeDelta = 0) {
+function emit(text: string, icon: string, kind: CrowdEvent['kind'], delta = 0, hypeDelta = 0) {
   useCrowd.setState((s) => ({
-    events: [{ id: ++evId, at: performance.now(), text, emoji, kind, delta }, ...s.events].slice(0, 6),
+    events: [{ id: ++evId, at: performance.now(), text, icon, kind, delta }, ...s.events].slice(0, 6),
     score: Math.max(0, s.score + delta),
     hype: clamp(s.hype + hypeDelta, 0, 100),
   }))
@@ -192,7 +192,7 @@ function finishOverlap(completed: boolean) {
   const result: TransitionResult = { at: o.start, from: o.from, to: o.to, score, grade, beatmatch: Math.round(beatmatch), vibe, overlapSec, notes }
   transitions.push(result)
   useCrowd.setState({ combo, lastTransition: result })
-  emit(`Transición ${grade} · ${notes.slice(0, 2).join(' · ') || `${score}/100`}`, score >= 90 ? '🙌' : score >= 75 ? '🔥' : score >= 55 ? '👍' : '😬', score >= 55 ? 'good' : 'bad', points, (score - 55) / 2.5)
+  emit(`Transición ${grade} · ${notes.slice(0, 2).join(' · ') || `${score}/100`}`, score >= 90 ? 'cheer' : score >= 75 ? 'fire' : score >= 55 ? 'ok' : 'meh', score >= 55 ? 'good' : 'bad', points, (score - 55) / 2.5)
 }
 
 // ---------- bucle principal (lo llama el loop global ~60 fps) ----------
@@ -224,12 +224,12 @@ export function tick(dt: number) {
   if (s.running && level > -40) hasPlayed = true
   if (s.running && hasPlayed && level < -50) {
     silenceT += dt
-    if (silenceT > 2 && silenceT - dt <= 2) { stats.silences++; emit('¡Silencio en la pista!', '😶', 'bad', -100, -10) }
+    if (silenceT > 2 && silenceT - dt <= 2) { stats.silences++; emit('¡Silencio en la pista!', 'silence', 'bad', -100, -10) }
   } else silenceT = 0
   clipCooldown -= dt
   if (level > -0.3) clipT += dt
   else clipT = Math.max(0, clipT - dt)
-  if (clipT > 1.5 && clipCooldown <= 0) { clipCooldown = 12; emit('Master en rojo: baja el GAIN', '🔴', 'bad', -30, -3) }
+  if (clipT > 1.5 && clipCooldown <= 0) { clipCooldown = 12; emit('Master en rojo: baja el GAIN', 'clip', 'bad', -30, -3) }
 
   // solapes entre platos → beat match en vivo
   const both = A.playing && B.playing && aud.A > 0.15 && aud.B > 0.15
@@ -249,7 +249,7 @@ export function tick(dt: number) {
           overlap.trainwreck = true
           stats.trainwrecks++
           useCrowd.setState({ combo: 0 })
-          emit('¡Tren descarrilado! Los bombos galopan', '🚂', 'bad', -150, -12)
+          emit('¡Tren descarrilado! Los bombos galopan', 'wreck', 'bad', -150, -12)
         }
       }
       const fromOpen = lowOpen(overlap.from), toOpen = lowOpen(overlap.to)
@@ -257,7 +257,7 @@ export function tick(dt: number) {
       if (overlap.clashT > 3.5 && !overlap.bassClash) {
         overlap.bassClash = true
         stats.bassClashes++
-        emit('Choque de graves: quita LOW a una pista', '🔊', 'bad', -60, -5)
+        emit('Choque de graves: quita LOW a una pista', 'bass', 'bad', -60, -5)
       }
       if (overlap.swap === 0 && fromOpen && !toOpen) overlap.swap = 1
       if (overlap.swap === 1 && toOpen && !fromOpen) overlap.swap = 2
@@ -280,7 +280,7 @@ export function tick(dt: number) {
       const before = hist[0], now = hist[hist.length - 1]
       if (now - before > 1.6) {
         dropCooldown = 25
-        emit('¡Drop! La pista explota', '💥', 'good', 120, 6)
+        emit('¡Drop! La pista explota', 'drop', 'good', 120, 6)
       }
     }
   }
@@ -316,7 +316,7 @@ export function startGig(gig: Gig) {
   stats = { trainwrecks: 0, bassClashes: 0, silences: 0, peakCrowd: 0, hypeSum: 0, hypeT: 0 }
   recentQuality = 0.8
   useCrowd.setState({ gig, running: true, elapsed: 0, hype: gig.id === 'bar' ? 25 : 40, crowd: 0.25, score: 0, combo: 0, events: [], lastTransition: null, report: null })
-  emit(`${gig.name} · ${gig.slot}. ¡Tu turno!`, gig.emoji, 'info')
+  emit(`${gig.name} · ${gig.slot}. ¡Tu turno!`, 'info', 'info')
 }
 
 function buildTips(r: SetReport): string[] {
@@ -325,7 +325,7 @@ function buildTips(r: SetReport): string[] {
   const avgBeat = r.transitions.length ? r.transitions.reduce((a, t) => a + t.beatmatch, 0) / r.transitions.length : 100
   const avgVibe = r.transitions.length ? r.transitions.reduce((a, t) => a + t.vibe, 0) / r.transitions.length : 100
   if (!r.transitions.length) tips.push('No hiciste ninguna transición: sube el plato que entra con el fader o el crossfader mientras suena el otro.')
-  if (r.trainwrecks) tips.push('Hubo trenes descarrilados: antes de subir el fader, escucha el plato que entra en los cascos (🎧 CUE) y ajusta el tempo hasta que los bombos no galopen.')
+  if (r.trainwrecks) tips.push('Hubo trenes descarrilados: antes de subir el fader, escucha el plato que entra en los cascos (botón Cue del canal) y ajusta el tempo hasta que los bombos no galopen.')
   if (avgBeat < 70 && r.transitions.length) tips.push(`Tu beat match medio fue de ${avgBeat.toFixed(0)}/100. Practica el reto de beatmatching con las ayudas ocultas.`)
   if (r.bassClashes) tips.push('Choque de graves: deja LOW al mínimo en la pista que entra y haz el "bass swap" (bajas uno y subes el otro) al principio de una frase.')
   if (avgVibe < 60 && r.transitions.length) tips.push('Vibe match bajo: elige pistas con tonalidades compatibles (mismo número Camelot o ±1) y BPM parecidos.')

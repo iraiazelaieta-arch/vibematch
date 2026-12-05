@@ -91,10 +91,10 @@ export async function analyzeBuffer(buffer: AudioBuffer): Promise<TrackAnalysis>
   for (let i = 0; i < bins; i++) {
     const l = lowN[i], m = midN[i], h = highN[i]
     const sum = l + m + h + 1e-6
-    // graves = azul, medios = ámbar, agudos = blanco
-    const r = Math.round((30 * l + 255 * m + 240 * h) / sum)
-    const g = Math.round((110 * l + 170 * m + 245 * h) / sum)
-    const bl = Math.round((255 * l + 60 * m + 255 * h) / sum)
+    // graves = rosa, medios = lima, agudos = blanco
+    const r = Math.round((255 * l + 200 * m + 245 * h) / sum)
+    const g = Math.round((61 * l + 255 * m + 245 * h) / sum)
+    const bl = Math.round((127 * l + 46 * m + 250 * h) / sum)
     colors[i] = `rgb(${r},${g},${bl})`
   }
 

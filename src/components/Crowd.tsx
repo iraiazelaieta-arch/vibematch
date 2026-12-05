@@ -1,4 +1,6 @@
+import { Gauge, Mic2, Timer, Users, Zap } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { EVENT_ICONS, GIG_ICONS } from './Brand'
 import { camelotName } from '../audio/analysis'
 import { getEngine } from '../audio/engine'
 import { useCrowd, vibeBetween, type VibeInfo } from '../crowd/crowd'
@@ -19,7 +21,7 @@ const N = 140
 function makeDancers(): Dancer[] {
   const out: Dancer[] = []
   for (let i = 0; i < N; i++) {
-    out.push({ x: Math.random(), depth: Math.pow(Math.random(), 0.8), phase: Math.random() * 0.25, hue: [190, 15, 280, 330, 45, 160][i % 6], style: Math.floor(Math.random() * 3), enter: 0, order: Math.random() })
+    out.push({ x: Math.random(), depth: Math.pow(Math.random(), 0.8), phase: Math.random() * 0.25, hue: [76, 340, 76, 340, 30, 200][i % 6], style: Math.floor(Math.random() * 3), enter: 0, order: Math.random() })
   }
   // los que están más cerca del DJ son los primeros en llegar
   return out.sort((a, b) => a.depth - b.depth).map((d, i) => ({ ...d, order: (i / N) * 0.7 + d.order * 0.3 }))
@@ -59,8 +61,8 @@ function Scene() {
 
       // fondo y luces
       const bg = g.createLinearGradient(0, 0, 0, h)
-      bg.addColorStop(0, '#07080d')
-      bg.addColorStop(1, '#120d1c')
+      bg.addColorStop(0, '#0a0a0d')
+      bg.addColorStop(1, '#16121a')
       g.fillStyle = bg
       g.fillRect(0, 0, w, h)
       const pulse = playing ? Math.pow(1 - phase, 3) : 0
@@ -69,7 +71,7 @@ function Scene() {
         const t = performance.now() / 1000
         const x0 = (w / (beams + 1)) * (i + 1)
         const sway = Math.sin(t * 0.6 + i) * w * 0.12 * (0.3 + hype)
-        const col = i % 2 ? '43,212,255' : '255,106,61'
+        const col = i % 2 ? '200,255,46' : '255,61,127'
         const alpha = (0.05 + 0.18 * hype * (0.5 + 0.5 * pulse)) + flash * 0.25
         const gr = g.createLinearGradient(x0, 0, x0 + sway, h)
         gr.addColorStop(0, `rgba(${col},${alpha})`)
@@ -127,7 +129,7 @@ function Scene() {
       // cabina del DJ
       g.fillStyle = '#05060a'
       g.fillRect(w * 0.38, h - 16, w * 0.24, 16)
-      g.fillStyle = `rgba(43,212,255,${0.4 + pulse * 0.6})`
+      g.fillStyle = `rgba(200,255,46,${0.4 + pulse * 0.6})`
       g.fillRect(w * 0.38, h - 16, w * 0.24, 2)
       if (flash > 0.05) {
         g.fillStyle = `rgba(255,255,255,${flash * 0.12})`
@@ -164,7 +166,9 @@ export function Crowd() {
   const { vibe } = useVibe()
   const hideBpm = useApp((s) => s.training.hideBpm)
   const people = Math.round(c.crowd * c.gig.capacity)
-  const hypeColor = c.hype > 70 ? 'var(--ok)' : c.hype > 40 ? 'var(--warn)' : 'var(--bad)'
+  const hypeColor = c.hype > 70 ? 'var(--a)' : c.hype > 40 ? 'var(--warn)' : 'var(--bad)'
+  const GigIcon = GIG_ICONS[c.gig.icon]
+  const vibeColor = vibe ? (vibe.score >= 75 ? 'var(--a)' : vibe.score >= 55 ? 'var(--warn)' : 'var(--bad)') : ''
 
   return (
     <section className="crowd">
@@ -172,50 +176,55 @@ export function Crowd() {
       <div className="crowd-hud">
         <div className="hud-left">
           <div className="gig-name">
-            {c.gig.emoji} {c.gig.name} <span className="muted">· {c.gig.slot}</span>
+            <GigIcon size={16} /> {c.gig.name} <span className="muted">{c.gig.slot}</span>
           </div>
           <div className="hype">
-            <span>HYPE</span>
+            <span className="hud-label">Hype</span>
             <div className="hype-bar"><div style={{ width: `${c.hype}%`, background: hypeColor }} /></div>
             <b>{Math.round(c.hype)}</b>
           </div>
           <div className="hud-stats">
-            <span>💃 {people}/{c.gig.capacity} bailando</span>
-            <span title="Energía que sale ahora / energía que pide la sala">⚡ {c.energyNow.toFixed(1)} <span className="muted">/ pide {c.energyTarget.toFixed(1)}</span></span>
-            {c.gig.id !== 'free' && !hideBpm && <span className={c.bpmOk ? '' : 'warn-text'}>🎚 {c.gig.bpm[0]}-{c.gig.bpm[1]} BPM</span>}
+            <span><Users size={13} /> {people}/{c.gig.capacity} bailando</span>
+            <span title="Energía que sale ahora / energía que pide la sala"><Zap size={13} /> {c.energyNow.toFixed(1)} <span className="muted">· pide {c.energyTarget.toFixed(1)}</span></span>
+            {c.gig.id !== 'free' && !hideBpm && <span className={c.bpmOk ? '' : 'warn-text'}><Gauge size={13} /> {c.gig.bpm[0]}–{c.gig.bpm[1]} BPM</span>}
           </div>
         </div>
         <div className="hud-center">
           {vibe ? (
             <div className="vibe-live" title={vibe.labels.join(' · ')}>
-              <div className="vibe-score" style={{ color: vibe.score >= 75 ? 'var(--ok)' : vibe.score >= 55 ? 'var(--warn)' : 'var(--bad)' }}>{vibe.score}</div>
+              <div className="vibe-ring" style={{ ['--p' as string]: vibe.score, ['--c' as string]: vibeColor }}>
+                <span>{vibe.score}</span>
+              </div>
               <div>
-                <div className="vibe-title">VIBE MATCH</div>
+                <div className="vibe-title">Vibe match</div>
                 <div className="vibe-labels">{vibe.labels.join(' · ')}</div>
               </div>
             </div>
           ) : (
-            <div className="vibe-live muted small">Carga una pista en cada plato para ver el vibe match</div>
+            <div className="vibe-live empty">Carga una pista en cada plato para ver el vibe match</div>
           )}
         </div>
         <div className="hud-right">
           <div className="score">{Math.round(c.score).toLocaleString('es')}</div>
-          <div className="muted small">
-            {c.running ? (c.gig.minutes ? `⏱ ${fmt(Math.max(0, c.gig.minutes * 60 - c.elapsed))}` : `⏱ ${fmt(c.elapsed)}`) : 'sin bolo en marcha'}
-            {c.combo > 1 && <span className="combo"> · combo ×{c.combo}</span>}
+          <div className="hud-sub">
+            {c.running ? (c.gig.minutes ? <><Timer size={13} /> {fmt(Math.max(0, c.gig.minutes * 60 - c.elapsed))}</> : <><Timer size={13} /> {fmt(c.elapsed)}</>) : 'Sin bolo en marcha'}
+            {c.combo > 1 && <span className="combo">combo ×{c.combo}</span>}
           </div>
-          {!c.running ? (
-            <button className="primary small" onClick={() => useApp.setState({ panel: 'gigs' })}>🎤 Elegir bolo</button>
-          ) : null}
+          {!c.running && (
+            <button className="primary small" onClick={() => useApp.setState({ panel: 'gigs' })}><Mic2 size={14} /> Elegir bolo</button>
+          )}
         </div>
       </div>
       <div className="feed">
-        {c.events.slice(0, 3).map((ev) => (
-          <div key={ev.id} className={`feed-item ${ev.kind}`}>
-            <span className="emoji">{ev.emoji}</span> {ev.text}
-            {ev.delta !== 0 && <b>{ev.delta > 0 ? ` +${ev.delta}` : ` ${ev.delta}`}</b>}
-          </div>
-        ))}
+        {c.events.slice(0, 3).map((ev) => {
+          const Icon = EVENT_ICONS[ev.icon] || EVENT_ICONS.info
+          return (
+            <div key={ev.id} className={`feed-item ${ev.kind}`}>
+              <Icon size={15} className="feed-icon" /> {ev.text}
+              {ev.delta !== 0 && <b>{ev.delta > 0 ? ` +${ev.delta}` : ` ${ev.delta}`}</b>}
+            </div>
+          )
+        })}
       </div>
     </section>
   )

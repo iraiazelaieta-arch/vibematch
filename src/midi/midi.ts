@@ -17,6 +17,8 @@ export interface Mapping {
   number: number
   mode: MapMode
   invert?: boolean
+  /** Controladora a la que pertenece (vacío = cualquiera). */
+  device?: string
 }
 
 interface MidiState {
@@ -93,6 +95,7 @@ const lastAbs = new Map<string, number>()
 
 // ---- aprendizaje ----
 let learnBuf: Msg[] = []
+let learnDevice = ''
 let learnTimer = 0
 
 function finishLearn() {
@@ -133,9 +136,18 @@ function finishLearn() {
     mode = looksRel ? 'rel2c' : looks64 ? 'rel64' : 'abs'
   }
 
-  const mapping: Mapping = { id: uid(), action: action.id, type: m.type, channel: m.channel, number: m.number, mode }
-  const mappings = useMidi.getState().mappings.filter((x) => !(x.action === action.id && keyOf(x) === keyOf(mapping)))
+  const mapping: Mapping = { id: uid(), action: action.id, type: m.type, channel: m.channel, number: m.number, mode, device: learnDevice || undefined }
+  const mappings = useMidi.getState().mappings.filter((x) => !(x.action === action.id && keyOf(x) === keyOf(mapping) && (x.device || '') === (mapping.device || '')))
   useMidi.setState({ mappings: [...mappings, mapping], learning: null })
+}
+
+/** ¿Tiene ya esta controladora controles asignados? (los mapeos sin dispositivo valen para todas) */
+export function hasMappingFor(device: string) {
+  return useMidi.getState().mappings.some((m) => !m.device || m.device === device)
+}
+
+export function clearDevice(device: string) {
+  useMidi.setState((s) => ({ mappings: s.mappings.filter((m) => m.device !== device) }))
 }
 
 export function startLearn(actionId: string | null) {
@@ -145,10 +157,11 @@ export function startLearn(actionId: string | null) {
 }
 
 // ---- despacho ----
-function dispatch(msg: Msg) {
+function dispatch(msg: Msg, device: string) {
   const k = keyOf(msg)
   for (const map of useMidi.getState().mappings) {
     if (keyOf(map) !== k) continue
+    if (map.device && map.device !== device) continue
     const action = ACTION_BY_ID.get(map.action)
     if (!action) continue
 
@@ -176,8 +189,8 @@ function dispatch(msg: Msg) {
       } else if (map.mode === 'button') {
         if (msg.type === 'note' ? msg.noteOn : msg.value > 0) action.run(sign, true)
       } else {
-        const prev = lastAbs.get(k)
-        lastAbs.set(k, msg.value)
+        const prev = lastAbs.get(device + k)
+        lastAbs.set(device + k, msg.value)
         if (prev != null) {
           let d = msg.value - prev
           if (d > 64) d -= 128
@@ -189,38 +202,41 @@ function dispatch(msg: Msg) {
   }
 }
 
-function onMessage(e: MIDIMessageEvent) {
+function onMessage(e: MIDIMessageEvent, device: string) {
   if (!e.data) return
   const msg = parse(e.data)
   if (!msg) return
   const st = useMidi.getState()
-  const line = `${describe(msg)} = ${msg.value}`
+  const line = `${device}: ${describe(msg)} = ${msg.value}`
   useMidi.setState({ monitor: [line, ...st.monitor].slice(0, 12), activity: st.activity + 1 })
 
   if (st.learning) {
     // ignoramos "note off" / soltar botón para no aprender el evento equivocado
     if (msg.type === 'note' && !msg.noteOn) return
+    if (learnBuf.length && device !== learnDevice) return
+    learnDevice = device
     learnBuf.push(msg)
     if (learnBuf.length === 1) learnTimer = window.setTimeout(finishLearn, 450)
     return
   }
-  dispatch(msg)
+  dispatch(msg, device)
 }
 
 function bindInputs() {
   if (!access) return
   const names: string[] = []
   access.inputs.forEach((input) => {
-    input.onmidimessage = onMessage
-    names.push(input.name || 'MIDI')
+    const name = input.name || 'MIDI'
+    input.onmidimessage = (e: MIDIMessageEvent) => onMessage(e, name)
+    names.push(name)
   })
   const prev = useMidi.getState().inputs
   useMidi.setState({ inputs: names })
-  // controladora nueva y sin mapeo: intentamos configurarla sola
-  const fresh = names.find((n) => !prev.includes(n))
-  if (fresh && !useMidi.getState().mappings.length) {
+  // cada controladora nueva sin mapeo propio: intentamos configurarla sola
+  for (const fresh of names.filter((n) => !prev.includes(n))) {
+    if (hasMappingFor(fresh)) continue
     autoConfigure(fresh)
-      .then((r) => r ? toast(`🎛️ ${fresh} detectada: mapeo "${r.file}" cargado (${r.count} controles)`) : toast(`🎛️ ${fresh} conectada. No tengo su mapeo: usa MIDI Learn en el panel MIDI.`))
+      .then((r) => r ? toast(`${fresh} detectada y configurada (${r.count} controles)`) : toast(`${fresh} conectada. Abre "Controladora" y usa el asistente para configurarla en 2 minutos.`))
       .catch(() => {})
   }
 }
@@ -269,7 +285,8 @@ export async function autoConfigure(deviceName: string): Promise<{ file: string;
   if (!maps.length) return null
   const label = file.replace(/\.midi\.xml$/, '').replace(/[-_]/g, ' ')
   localStorage.setItem('vibematch.midi.auto', label)
-  useMidi.setState({ mappings: maps, autoMapped: label })
+  const others = useMidi.getState().mappings.filter((m) => m.device !== deviceName)
+  useMidi.setState({ mappings: [...others, ...maps.map((m) => ({ ...m, device: deviceName }))], autoMapped: label })
   return { file: label, count: maps.length }
 }
 

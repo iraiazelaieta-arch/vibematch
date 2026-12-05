@@ -5,16 +5,16 @@ import { getEngine } from '../audio/engine'
 import { useApp } from '../store'
 import { training } from '../training'
 
-const COLORS: Record<DeckId, string> = { A: '#2bd4ff', B: '#ff6a3d' }
+const COLORS: Record<DeckId, string> = { A: '#c8ff2e', B: '#ff3d7f' }
 
 function drawDeck(g: CanvasRenderingContext2D, d: Deck, y0: number, h: number, w: number, windowSec: number, showGrid: boolean) {
   const mid = y0 + h / 2
-  g.fillStyle = '#0d1017'
+  g.fillStyle = '#0c0c0f'
   g.fillRect(0, y0, w, h)
   const a = d.analysis
   if (!a || !d.buffer) {
     g.fillStyle = '#3a4150'
-    g.font = '12px system-ui'
+    g.font = '500 12px "Inter Variable", system-ui'
     g.fillText(`Plato ${d.id}: arrastra una pista aquí o pulsa "${d.id}" en la biblioteca`, 12, mid + 4)
     return
   }
@@ -26,7 +26,7 @@ function drawDeck(g: CanvasRenderingContext2D, d: Deck, y0: number, h: number, w
   if (d.loop) {
     const x0 = (d.loop.start - t0) / secPerPx
     const x1 = (d.loop.end - t0) / secPerPx
-    g.fillStyle = d.loop.active ? 'rgba(62,230,122,0.18)' : 'rgba(255,255,255,0.06)'
+    g.fillStyle = d.loop.active ? 'rgba(200,255,46,0.14)' : 'rgba(255,255,255,0.06)'
     g.fillRect(x0, y0, x1 - x0, h)
   }
 
@@ -75,11 +75,11 @@ function drawDeck(g: CanvasRenderingContext2D, d: Deck, y0: number, h: number, w
     g.font = 'bold 10px system-ui'
     g.fillText(label, x + 3, y0 + 10)
   }
-  marker(d.cuePoint, '#ffb02e', 'C')
+  marker(d.cuePoint, '#ffb020', 'C')
   d.hotcues.forEach((h, i) => h != null && marker(h, HOTCUE_COLORS[i], String(i + 1)))
 }
 
-export const HOTCUE_COLORS = ['#ff4f6e', '#3ee67a', '#4f8bff', '#ffd23d']
+export const HOTCUE_COLORS = ['#ff3d7f', '#c8ff2e', '#3dd6ff', '#ffb020']
 
 /** Las dos formas de onda apiladas (como en Rekordbox/Serato) + medidor de fase. */
 export function Waveforms() {
@@ -114,7 +114,7 @@ export function Waveforms() {
 
       // barra central (fase)
       const my = h
-      g.fillStyle = '#07090d'
+      g.fillStyle = '#121217'
       g.fillRect(0, my, cw, meterH)
       const info = training.phaseInfo()
       if (info && !st.training.hidePhase) {
@@ -122,20 +122,20 @@ export function Waveforms() {
         const maxMs = 120
         const x = cx + (Math.max(-maxMs, Math.min(maxMs, info.offsetMs)) / maxMs) * (cw * 0.25)
         const abs = Math.abs(info.offsetMs)
-        const color = abs < 12 ? '#3ee67a' : abs < 35 ? '#ffc23d' : '#ff3b3b'
+        const color = abs < 12 ? '#c8ff2e' : abs < 35 ? '#ffb020' : '#ff4d4d'
         g.fillStyle = 'rgba(255,255,255,0.08)'
         g.fillRect(cx - cw * 0.25, my + 8, cw * 0.5, 6)
         g.fillStyle = color
         g.fillRect(Math.min(cx, x), my + 8, Math.abs(x - cx) || 2, 6)
         g.fillStyle = '#c8cfdb'
-        g.font = '11px system-ui'
+        g.font = '500 11px "Inter Variable", system-ui'
         const txt = `Fase B vs A: ${info.offsetMs > 0 ? '+' : ''}${info.offsetMs.toFixed(0)} ms` + (st.training.hideBpm ? '' : `   ·   Δ tempo ${info.bpmDiff > 0 ? '+' : ''}${info.bpmDiff.toFixed(2)} BPM`)
         g.fillText(txt, 10, my + 15)
         g.fillText(abs < 12 ? 'EN FASE' : info.offsetMs > 0 ? 'B va adelantado' : 'B va retrasado', cw - 110, my + 15)
       } else {
         g.fillStyle = '#4b5263'
-        g.font = '11px system-ui'
-        g.fillText(st.training.hidePhase ? 'Medidor de fase oculto (modo entrenamiento) — usa los oídos 🎧' : 'Medidor de fase: reproduce los dos platos', 10, my + 15)
+        g.font = '500 11px "Inter Variable", system-ui'
+        g.fillText(st.training.hidePhase ? 'Medidor de fase oculto (modo entrenamiento) — mezcla de oído' : 'Medidor de fase: reproduce los dos platos', 10, my + 15)
       }
 
       // cabezal

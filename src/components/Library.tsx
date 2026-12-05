@@ -1,3 +1,4 @@
+import { Cloud, HardDrive, Heart, Music } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { camelot, harmonicMatch } from '../audio/analysis'
 import { getEngine } from '../audio/engine'
@@ -107,7 +108,7 @@ export function Library() {
               <GoogleLogo /> Continuar con Google
             </button>
           ) : (
-            <p className="muted small">Inicio de sesión con Google sin configurar (mira el README). Puedes usar archivos locales.</p>
+            <p className="muted small lib-hint">Arrastra tus MP3, WAV o FLAC a la lista o a un plato. No se suben a ningún sitio.</p>
           )}
           {status === 'connected' && user ? (
             <div className="sc-user">
@@ -134,16 +135,16 @@ export function Library() {
 
         <nav className="lib-nav">
           <button className={isView({ kind: 'local' }) ? 'on' : ''} onClick={() => setView({ kind: 'local' })}>
-            💾 Archivos locales <span className="count">{localTracks.length}</span>
+            <span className="nav-l"><HardDrive size={15} /> Archivos locales</span> <span className="count">{localTracks.length}</span>
           </button>
           {google.user && (
             <button className={view.kind === 'drive' ? 'on' : ''} onClick={() => setView({ kind: 'drive' })}>
-              ☁️ Google Drive <span className="count">{driveTracks.length}</span>
+              <span className="nav-l"><Cloud size={15} /> Google Drive</span> <span className="count">{driveTracks.length}</span>
             </button>
           )}
           {status === 'connected' && (
             <>
-              <button className={view.kind === 'likes' ? 'on' : ''} onClick={() => setView({ kind: 'likes' })}>♥ Me gusta</button>
+              <button className={view.kind === 'likes' ? 'on' : ''} onClick={() => setView({ kind: 'likes' })}><span className="nav-l"><Heart size={15} /> Me gusta</span></button>
               <div className="nav-title">Playlists</div>
               {playlists.map((p) => (
                 <button key={p.id} className={view.kind === 'playlist' && view.id === p.id ? 'on' : ''} onClick={() => setView({ kind: 'playlist', id: p.id, title: p.title })}>
@@ -231,14 +232,14 @@ export function Library() {
               >
                 <button className="load load-a" onClick={(e) => { e.stopPropagation(); loadTrack('A', t) }} title="Cargar en plato A">A</button>
                 <button className="load load-b" onClick={(e) => { e.stopPropagation(); loadTrack('B', t) }} title="Cargar en plato B">B</button>
-                {t.artwork ? <img src={t.artwork} alt="" /> : <div className="noart">♪</div>}
+                {t.artwork ? <img src={t.artwork} alt="" /> : <div className="noart"><Music size={14} /></div>}
                 <div className="t-main">
                   <div className="t-title">{t.title}</div>
                   <div className="t-artist">{t.artist}</div>
                 </div>
                 <div className="t-genre">{t.genre}</div>
                 <KeyCell k={info[t.id]?.key} playing={playingKey} />
-                <div className="t-energy">{info[t.id] ? `⚡${info[t.id].energy.toFixed(0)}` : ''}</div>
+                <div className="t-energy">{info[t.id] ? <EnergyDots e={info[t.id].energy} /> : ''}</div>
                 <div className="t-bpm">{info[t.id]?.bpm ? info[t.id].bpm.toFixed(0) : t.bpm ? Math.round(t.bpm) : ''}</div>
                 <div className="t-dur">
                   {t.access === 'preview' ? <span className="badge warn">30 s</span> : t.access === 'blocked' ? <span className="badge">no disp.</span> : t.duration ? fmtTime(t.duration).slice(0, -2) : ''}
@@ -286,5 +287,14 @@ function KeyCell({ k, playing }: { k?: { tonic: number; minor: boolean }; playin
     <div className={`t-key ${cls}`} title={m ? `${m.label} con lo que suena` : 'Tonalidad (Camelot)'}>
       {c.num}{c.letter}
     </div>
+  )
+}
+
+function EnergyDots({ e }: { e: number }) {
+  const n = Math.max(1, Math.min(5, Math.round(e / 2)))
+  return (
+    <span className="edots" title={`Energía ${e.toFixed(1)}/10`}>
+      {[0, 1, 2, 3, 4].map((i) => <i key={i} className={i < n ? 'on' : ''} />)}
+    </span>
   )
 }

@@ -25,7 +25,7 @@ export function Meter({ analyser, height = 120 }: { analyser: AnalyserNode | nul
         const segDb = -60 + (i / segs) * 63
         const y = toY(segDb)
         const on = level >= segDb
-        g.fillStyle = segDb > 0 ? '#ff3b3b' : segDb > -6 ? '#ffc23d' : '#3ee67a'
+        g.fillStyle = segDb > 0 ? '#ff4d4d' : segDb > -6 ? '#ffb020' : '#c8ff2e'
         g.globalAlpha = on ? 1 : 0.12
         g.fillRect(0, y - cv.height / segs + 1, cv.width, cv.height / segs - 1.5)
       }

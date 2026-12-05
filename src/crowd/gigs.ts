@@ -2,7 +2,7 @@ export interface Gig {
   id: string
   name: string
   slot: string
-  emoji: string
+  icon: 'headphones' | 'bar' | 'club' | 'rave' | 'sunset'
   description: string
   bpm: [number, number]
   /** Energía (1-10) que espera el público al principio y al final del bolo. */
@@ -17,7 +17,7 @@ export const GIGS: Gig[] = [
     id: 'free',
     name: 'Práctica libre',
     slot: 'Sin reloj',
-    emoji: '🎧',
+    icon: 'headphones',
     description: 'Tu habitación con público imaginario. Sin límite de tiempo: entrena transiciones y mira cómo reacciona la pista.',
     bpm: [60, 200],
     energy: [6, 6],
@@ -29,7 +29,7 @@ export const GIGS: Gig[] = [
     id: 'bar',
     name: 'Bar de barrio',
     slot: '21:00 · Warm-up',
-    emoji: '🍻',
+    icon: 'bar',
     description: 'La gente está cenando y charlando. Quieren groove, no un festival: 95-118 BPM y energía que suba poco a poco. Si revientas demasiado pronto, se van.',
     bpm: [95, 118],
     energy: [3, 5.5],
@@ -41,7 +41,7 @@ export const GIGS: Gig[] = [
     id: 'club',
     name: 'Club',
     slot: '01:00 · Prime time',
-    emoji: '🪩',
+    icon: 'club',
     description: 'La pista está llena y quiere bailar. 118-128 BPM, construye la energía hasta arriba y no dejes caer el ritmo en las transiciones.',
     bpm: [118, 128],
     energy: [5.5, 8],
@@ -53,7 +53,7 @@ export const GIGS: Gig[] = [
     id: 'rave',
     name: 'Rave en una nave',
     slot: '04:00 · Peak time',
-    emoji: '⚡',
+    icon: 'rave',
     description: 'Hora punta. 128-150 BPM, energía al máximo, mezclas largas y bien cuadradas. Un tren descarrilado aquí se paga caro.',
     bpm: [128, 150],
     energy: [7.5, 9.5],
@@ -65,7 +65,7 @@ export const GIGS: Gig[] = [
     id: 'sunset',
     name: 'Terraza al atardecer',
     slot: '19:30 · Closing',
-    emoji: '🌅',
+    icon: 'sunset',
     description: 'Cierre suave: empieza arriba y ve bajando con elegancia. Prima la armonía: mezcla en tonalidades compatibles.',
     bpm: [100, 124],
     energy: [6.5, 4],
