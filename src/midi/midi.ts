@@ -3,6 +3,8 @@
 // mediante "MIDI Learn" o importando un mapeo de Mixxx (.midi.xml).
 import { create } from 'zustand'
 import { ACTION_BY_ID } from './actions'
+import CONTROLLERS from './mixxx-controllers.json'
+import { toast } from '../store'
 
 export type MsgType = 'note' | 'cc' | 'pb'
 export type MapMode = 'button' | 'abs' | 'rel64' | 'rel2c'
@@ -18,6 +20,7 @@ export interface Mapping {
 }
 
 interface MidiState {
+  autoMapped: string | null
   supported: boolean
   enabled: boolean
   error: string | null
@@ -28,7 +31,7 @@ interface MidiState {
   activity: number
 }
 
-const STORAGE = 'pintxa.midi.mappings'
+const STORAGE = 'vibematch.midi.mappings'
 
 const loadMappings = (): Mapping[] => {
   try {
@@ -39,6 +42,7 @@ const loadMappings = (): Mapping[] => {
 }
 
 export const useMidi = create<MidiState>(() => ({
+  autoMapped: localStorage.getItem('vibematch.midi.auto'),
   supported: typeof navigator !== 'undefined' && 'requestMIDIAccess' in navigator,
   enabled: false,
   error: null,
@@ -210,7 +214,63 @@ function bindInputs() {
     input.onmidimessage = onMessage
     names.push(input.name || 'MIDI')
   })
+  const prev = useMidi.getState().inputs
   useMidi.setState({ inputs: names })
+  // controladora nueva y sin mapeo: intentamos configurarla sola
+  const fresh = names.find((n) => !prev.includes(n))
+  if (fresh && !useMidi.getState().mappings.length) {
+    autoConfigure(fresh)
+      .then((r) => r ? toast(`🎛️ ${fresh} detectada: mapeo "${r.file}" cargado (${r.count} controles)`) : toast(`🎛️ ${fresh} conectada. No tengo su mapeo: usa MIDI Learn en el panel MIDI.`))
+      .catch(() => {})
+  }
+}
+
+// ---- Configuración automática: busca tu controladora entre los mapeos de Mixxx ----
+const MIXXX_COMMIT = '9021282efb1b125dc7a34a4abea3dd0a08b1bdcc'
+const norm = (s: string) => s.toLowerCase().replace(/\.midi\.xml$/, '').replace(/[^a-z0-9]/g, '')
+
+function lcs(a: string, b: string) {
+  let best = 0
+  const dp = new Array(b.length + 1).fill(0)
+  for (let i = 1; i <= a.length; i++) {
+    let prev = 0
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = dp[j]
+      dp[j] = a[i - 1] === b[j - 1] ? prev + 1 : 0
+      if (dp[j] > best) best = dp[j]
+      prev = tmp
+    }
+  }
+  return best
+}
+
+/** Devuelve el archivo de Mixxx que mejor encaja con el nombre del dispositivo MIDI. */
+export function findControllerMapping(deviceName: string): string | null {
+  const dev = norm(deviceName.replace(/\b(midi|usb|port|\d+:\d+)\b/gi, ''))
+  if (dev.length < 3) return null
+  let best: { file: string; score: number } | null = null
+  for (const file of CONTROLLERS as string[]) {
+    const f = norm(file)
+    let score = lcs(dev, f)
+    // penalizamos archivos con mucho texto que no aparece en el dispositivo (p.ej. otro modelo)
+    score -= Math.max(0, f.length - score) * 0.05
+    if (!best || score > best.score) best = { file, score }
+  }
+  return best && best.score >= 5 ? best.file : null
+}
+
+export async function autoConfigure(deviceName: string): Promise<{ file: string; count: number } | null> {
+  const file = findControllerMapping(deviceName)
+  if (!file) return null
+  const url = `https://raw.githubusercontent.com/mixxxdj/mixxx/${MIXXX_COMMIT}/res/controllers/${encodeURIComponent(file)}`
+  const r = await fetch(url)
+  if (!r.ok) return null
+  const maps = parseMixxx(await r.text())
+  if (!maps.length) return null
+  const label = file.replace(/\.midi\.xml$/, '').replace(/[-_]/g, ' ')
+  localStorage.setItem('vibematch.midi.auto', label)
+  useMidi.setState({ mappings: maps, autoMapped: label })
+  return { file: label, count: maps.length }
 }
 
 export async function enableMidi() {
@@ -239,10 +299,10 @@ export function clearMappings() {
 }
 
 export function exportMappings() {
-  const blob = new Blob([JSON.stringify({ app: 'pintxa', version: 1, mappings: useMidi.getState().mappings }, null, 2)], { type: 'application/json' })
+  const blob = new Blob([JSON.stringify({ app: 'vibematch', version: 1, mappings: useMidi.getState().mappings }, null, 2)], { type: 'application/json' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = `pintxa-mapeo-${(useMidi.getState().inputs[0] || 'midi').replace(/\W+/g, '-')}.json`
+  a.download = `vibematch-mapeo-${(useMidi.getState().inputs[0] || 'midi').replace(/\W+/g, '-')}.json`
   a.click()
 }
 
@@ -255,7 +315,7 @@ export async function importMappingFile(file: File): Promise<number> {
     const j = JSON.parse(text)
     maps = (j.mappings || j).filter((m: Mapping) => ACTION_BY_ID.has(m.action)).map((m: Mapping) => ({ ...m, id: uid() }))
   }
-  useMidi.setState({ mappings: maps })
+  useMidi.setState({ mappings: maps, autoMapped: null })
   return maps.length
 }
 

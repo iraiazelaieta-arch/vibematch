@@ -116,5 +116,5 @@ export const training = {
 }
 
 useApp.subscribe((s, p) => {
-  if (s.training !== p.training) localStorage.setItem('pintxa.training', JSON.stringify(s.training))
+  if (s.training !== p.training) localStorage.setItem('vibematch.training', JSON.stringify(s.training))
 })

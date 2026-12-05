@@ -1,6 +1,6 @@
 export interface Track {
   id: string
-  source: 'soundcloud' | 'local'
+  source: 'soundcloud' | 'local' | 'drive'
   title: string
   artist: string
   artwork?: string | null
@@ -10,6 +10,7 @@ export interface Track {
   access?: 'playable' | 'preview' | 'blocked'
   permalink?: string | null
   file?: File
+  driveId?: string
 }
 
 export interface Playlist {

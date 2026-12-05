@@ -1,3 +1,4 @@
+import { downloadDriveFile } from '../google/google'
 import type { Track } from '../types'
 
 type Progress = (fraction: number) => void
@@ -90,6 +91,11 @@ export async function loadTrackAudio(track: Track, ctx: BaseAudioContext, onProg
     if (!track.file) throw new Error('Archivo no disponible')
     const data = await track.file.arrayBuffer()
     onProgress?.(1)
+    return { buffer: await ctx.decodeAudioData(data), preview: false }
+  }
+
+  if (track.source === 'drive') {
+    const data = await downloadDriveFile(track.driveId || '', onProgress)
     return { buffer: await ctx.decodeAudioData(data), preview: false }
   }
 

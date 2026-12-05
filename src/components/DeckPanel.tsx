@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { camelotName, keyName, shiftedKey } from '../audio/analysis'
 import type { DeckId } from '../audio/deck'
 import { getEngine } from '../audio/engine'
 import { ctl, loadTrack } from '../controller'
@@ -166,22 +167,24 @@ export function DeckPanel({ id }: { id: DeckId }) {
   const remain = d.duration - pos
   const curBpm = ds.bpm * (1 + ds.tempo)
   const t = ds.track
+  const an = d.analysis
+  const effKey = an ? shiftedKey(an.key, 1 + ds.tempo) : null
 
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault()
     setDragOver(false)
     const file = e.dataTransfer.files?.[0]
     if (file) {
-      const track: Track = { id: `local-${Date.now()}`, source: 'local', title: file.name.replace(/\.[^.]+$/, ''), artist: 'Archivo local', duration: 0, file }
+      const track: Track = { id: `local-${file.name}-${file.size}`, source: 'local', title: file.name.replace(/\.[^.]+$/, ''), artist: 'Archivo local', duration: 0, file }
       useApp.setState((s) => ({ localTracks: [...s.localTracks, track] }))
       loadTrack(id, track)
       return
     }
-    const json = e.dataTransfer.getData('application/x-pintxa-track')
+    const json = e.dataTransfer.getData('application/x-vibematch-track')
     if (json) {
       const { key } = JSON.parse(json)
       const s = useApp.getState()
-      const tr = [...s.libraryTracks, ...s.localTracks].find((x) => x.id === key)
+      const tr = [...s.libraryTracks, ...s.localTracks, ...s.driveTracks].find((x) => x.id === key)
       if (tr) loadTrack(id, tr)
     }
   }
@@ -202,6 +205,14 @@ export function DeckPanel({ id }: { id: DeckId }) {
             {t ? t.artist : 'Arrastra una canción o pulsa ' + id + ' en la biblioteca'}
             {ds.preview && <span className="badge warn">PREVIEW 30 s</span>}
           </div>
+          {an && effKey && (
+            <div className="deck-tags">
+              <span className="tag key" title={`Tonalidad: ${keyName(effKey)}${effKey.semis ? ` (movida ${effKey.semis > 0 ? '+' : ''}${effKey.semis} semitono por el tempo; original ${keyName(an.key)})` : ''}`}>
+                🎼 {camelotName(effKey)}{effKey.semis ? <em> ({effKey.semis > 0 ? '+' : ''}{effKey.semis})</em> : null}
+              </span>
+              <span className="tag energy" title="Energía de la pista (1-10)">⚡ {an.energy.toFixed(1)}</span>
+            </div>
+          )}
         </div>
         <div className="deck-bpm" title={ds.bpmConfidence < 0.3 && ds.bpm ? 'Detección de BPM poco segura: revisa la rejilla' : ''}>
           {hideBpm ? <div className="bpm-big">?.??</div> : <div className="bpm-big">{ds.bpm ? curBpm.toFixed(2) : '—'}</div>}

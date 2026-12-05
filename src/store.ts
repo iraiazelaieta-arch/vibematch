@@ -48,7 +48,7 @@ export const initialDeck = (): DeckState => ({
   version: 0,
 })
 
-export type Panel = null | 'midi' | 'audio' | 'training' | 'help'
+export type Panel = null | 'midi' | 'audio' | 'training' | 'help' | 'gigs'
 
 export interface TrainingSettings {
   hideBpm: boolean
@@ -71,6 +71,7 @@ export interface AppState {
   libraryTracks: Track[]
   librarySelected: number
   localTracks: Track[]
+  driveTracks: Track[]
   panel: Panel
   zoom: number
   toast: { text: string; kind: 'info' | 'error' } | null
@@ -78,7 +79,7 @@ export interface AppState {
 
 const savedTraining = (): TrainingSettings => {
   try {
-    return { hideBpm: false, hidePhase: false, noSync: false, ...JSON.parse(localStorage.getItem('pintxa.training') || '{}') }
+    return { hideBpm: false, hidePhase: false, noSync: false, ...JSON.parse(localStorage.getItem('vibematch.training') || '{}') }
   } catch {
     return { hideBpm: false, hidePhase: false, noSync: false }
   }
@@ -99,6 +100,7 @@ export const useApp = create<AppState>(() => ({
   libraryTracks: [],
   librarySelected: 0,
   localTracks: [],
+  driveTracks: JSON.parse(localStorage.getItem('vibematch.drive') || '[]'),
   panel: null,
   zoom: 1,
   toast: null,
@@ -113,3 +115,7 @@ export function toast(text: string, kind: 'info' | 'error' = 'info') {
   clearTimeout(toastTimer)
   toastTimer = window.setTimeout(() => useApp.setState({ toast: null }), kind === 'error' ? 6000 : 3000)
 }
+
+useApp.subscribe((s, p) => {
+  if (s.driveTracks !== p.driveTracks) localStorage.setItem('vibematch.drive', JSON.stringify(s.driveTracks))
+})

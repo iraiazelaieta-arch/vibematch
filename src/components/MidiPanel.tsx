@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { ACTIONS } from '../midi/actions'
-import { clearMappings, describe, enableMidi, exportMappings, importMappingFile, removeMapping, startLearn, updateMapping, useMidi, type MapMode } from '../midi/midi'
+import { autoConfigure, findControllerMapping, clearMappings, describe, enableMidi, exportMappings, importMappingFile, removeMapping, startLearn, updateMapping, useMidi, type MapMode } from '../midi/midi'
 import { toast } from '../store'
 
 const MODE_LABEL: Record<MapMode, string> = {
@@ -42,9 +42,21 @@ export function MidiPanel() {
             <p className="muted">MIDI activo, pero no se detecta ninguna controladora. Conéctala por USB (no hace falta reiniciar).</p>
           )}
           {m.error && <p className="error">{m.error}</p>}
+          {m.autoMapped && m.mappings.length > 0 && <p className="small">✨ Mapeo automático: <b>{m.autoMapped}</b> (de la comunidad Mixxx). Prueba los controles y ajusta con “Aprender” lo que falte.</p>}
+          {m.inputs.length > 0 && (
+            <button
+              className="small"
+              onClick={async () => {
+                const name = m.inputs[0]
+                if (!findControllerMapping(name)) return toast(`No encuentro un mapeo para "${name}". Usa Aprender o importa un archivo.`, 'error')
+                const r = await autoConfigure(name).catch(() => null)
+                toast(r ? `Mapeo "${r.file}" cargado (${r.count} controles)` : 'No se pudo descargar el mapeo', r ? 'info' : 'error')
+              }}
+            >✨ Configurar automáticamente</button>
+          )}
         </div>
         <div className="midi-actions">
-          <button onClick={() => fileRef.current?.click()} title="Importa un mapeo de Pintxa (.json) o de Mixxx (.midi.xml)">Importar…</button>
+          <button onClick={() => fileRef.current?.click()} title="Importa un mapeo de Vibematch (.json) o de Mixxx (.midi.xml)">Importar…</button>
           <input
             ref={fileRef}
             type="file"
@@ -70,7 +82,7 @@ export function MidiPanel() {
       <details className="howto">
         <summary>¿Cómo conecto mi controladora?</summary>
         <ol>
-          <li>Conecta la controladora por USB y pulsa <b>Activar MIDI</b> (Chrome te pedirá permiso).</li>
+          <li>Conecta la controladora por USB y pulsa <b>Activar MIDI</b> (Chrome te pedirá permiso). Si es una controladora conocida, Vibematch busca su mapeo y la configura sola.</li>
           <li><b>Opción rápida:</b> descarga el mapeo de tu controladora de Mixxx (github.com/mixxxdj/mixxx → <code>res/controllers</code>, el archivo <code>.midi.xml</code>) e impórtalo aquí.</li>
           <li><b>Opción manual (MIDI Learn):</b> pulsa <b>Aprender</b> en una acción y mueve/pulsa el control de tu controladora. Puedes asignar varios controles a la misma acción.</li>
           <li>Si un fader va al revés, marca <b>Invertir</b>. Si el jog va raro, prueba otro modo relativo.</li>

@@ -1,47 +1,67 @@
 import { useEffect } from 'react'
+import { Crowd } from './components/Crowd'
 import { DeckPanel } from './components/DeckPanel'
+import { GigsPanel, LevelBadge, ReportModal } from './components/Gigs'
 import { Library } from './components/Library'
 import { MidiPanel } from './components/MidiPanel'
 import { Mixer } from './components/Mixer'
 import { AudioPanel, HelpPanel, TrainingPanel } from './components/Panels'
 import { Waveforms } from './components/Waveforms'
 import { ctl, start } from './controller'
+import { useCrowd } from './crowd/crowd'
+import { preloadGoogle, useGoogle } from './google/google'
+import { connectGoogle } from './google/sync'
 import { installKeyboard } from './keyboard'
+import { startLoop } from './loop'
 import { enableMidi, useMidi } from './midi/midi'
 import { toast, useApp, type Panel } from './store'
-import { useTraining } from './training'
 
 const PANEL_TITLE: Record<Exclude<Panel, null>, string> = {
-  midi: 'Controladora MIDI',
+  midi: 'Tu controladora',
   audio: 'Audio y cascos',
   training: 'Entrenamiento',
   help: 'Ayuda',
+  gigs: 'Bolos y carrera',
+}
+
+function enter() {
+  start()
+  startLoop()
+  if (useMidi.getState().supported) enableMidi()
 }
 
 function Splash() {
   const midiSupported = useMidi((s) => s.supported)
+  const google = useGoogle()
+  useEffect(() => preloadGoogle(), [])
   return (
     <div className="splash">
       <div className="splash-card">
         <div className="logo big">
-          <span className="disc" /> Pintxa
+          <span className="disc" /> Vibematch
         </div>
-        <p>Tu cabina de práctica de DJ en el navegador.</p>
+        <p className="tagline">Pincha delante de un público que <b>siente</b> tu mezcla.</p>
+        <div className="pillars">
+          <div><b>🥁 Beat match</b><span>¿Están cuadrados tus platos? El público lo nota al milisegundo.</span></div>
+          <div><b>🎼 Vibe match</b><span>Tonalidad, tempo y energía: elige la pista que la sala necesita.</span></div>
+          <div><b>💃 La pista</b><span>La gente entra, salta y levanta las manos… o se va a la barra.</span></div>
+        </div>
         <ul>
-          <li>🎵 Mezcla tus playlists y "me gusta" de <b>SoundCloud</b> o tus archivos locales</li>
-          <li>🎛️ Funciona con <b>cualquier controladora MIDI</b> (MIDI Learn o mapeos de Mixxx)</li>
-          <li>🎯 Medidor de fase, retos de beatmatching a oído y grabación de tus sesiones</li>
+          <li>🎛️ Conecta <b>tu propia controladora</b>: se configura sola o con MIDI Learn</li>
+          <li>☁️ Entra con <b>Google</b> y pincha la música de tu Drive (o arrastra tus archivos)</li>
+          <li>🎤 Bolos con reloj (bar, club, rave…), informe de cada set y niveles de carrera</li>
         </ul>
-        <button
-          className="primary big"
-          onClick={() => {
-            start()
-            if (midiSupported) enableMidi()
-          }}
-        >
-          Entrar en la cabina
-        </button>
-        {!midiSupported && <p className="muted small">Para usar controladora, abre Pintxa en Chrome o Edge de escritorio.</p>}
+        <div className="splash-actions">
+          {google.configured && !google.user && (
+            <button className="btn-google big" onClick={async () => { enter(); await connectGoogle() }}>
+              Continuar con Google
+            </button>
+          )}
+          <button className="primary big" onClick={enter}>
+            {google.configured && !google.user ? 'Entrar sin cuenta' : 'Entrar en la cabina'}
+          </button>
+        </div>
+        {!midiSupported && <p className="muted small">Para usar tu controladora, abre Vibematch en Chrome o Edge de escritorio.</p>}
       </div>
     </div>
   )
@@ -51,27 +71,29 @@ function TopBar() {
   const recording = useApp((s) => s.recording)
   const panel = useApp((s) => s.panel)
   const training = useApp((s) => s.training)
-  const challenge = useTraining((s) => s.challenge)
+  const running = useCrowd((s) => s.running)
+  const user = useGoogle((s) => s.user)
   const midi = useMidi()
   const open = (p: Panel) => useApp.setState({ panel: panel === p ? null : p })
   const trainingOn = training.hideBpm || training.hidePhase || training.noSync
   return (
     <header className="topbar">
       <div className="logo">
-        <span className="disc" /> Pintxa
+        <span className="disc" /> Vibematch
       </div>
+      <LevelBadge />
       <div className="top-actions">
+        <button className={`top-btn ${running ? 'ok' : 'cta'}`} onClick={() => open('gigs')}>🎤 {running ? 'Bolo en marcha' : 'Bolos'}</button>
         <button className={`top-btn ${midi.inputs.length ? 'ok' : ''}`} onClick={() => open('midi')}>
           <span className={`dot ${midi.inputs.length ? 'on' : ''} ${midi.activity % 2 ? 'blink' : ''}`} />
-          {midi.inputs.length ? midi.inputs[0] : 'MIDI'}
+          {midi.inputs.length ? midi.inputs[0] : 'Controladora'}
         </button>
         <button className="top-btn" onClick={() => open('audio')}>⚙ Audio</button>
-        <button className={`top-btn ${trainingOn || challenge ? 'ok' : ''}`} onClick={() => open('training')}>
-          🎯 Entrenamiento{challenge ? ' (reto)' : ''}
-        </button>
+        <button className={`top-btn ${trainingOn ? 'ok' : ''}`} onClick={() => open('training')}>🎯 Entrenar</button>
         <button className={`top-btn rec ${recording ? 'on' : ''}`} onClick={ctl.toggleRecording} title="Graba lo que sale por el master">
           ● {recording ? 'Grabando…' : 'REC'}
         </button>
+        {user?.picture && <img className="avatar" src={user.picture} alt={user.name} title={user.email} referrerPolicy="no-referrer" />}
         <button className="top-btn" onClick={() => open('help')}>?</button>
       </div>
     </header>
@@ -82,6 +104,7 @@ export default function App() {
   const started = useApp((s) => s.started)
   const panel = useApp((s) => s.panel)
   const t = useApp((s) => s.toast)
+  const report = useCrowd((s) => s.report)
 
   useEffect(() => installKeyboard(), [])
 
@@ -97,6 +120,7 @@ export default function App() {
   return (
     <div className="app">
       <TopBar />
+      <Crowd />
       <Waveforms />
       <main className="booth">
         <DeckPanel id="A" />
@@ -115,9 +139,11 @@ export default function App() {
             {panel === 'audio' && <AudioPanel />}
             {panel === 'training' && <TrainingPanel />}
             {panel === 'help' && <HelpPanel />}
+            {panel === 'gigs' && <GigsPanel />}
           </div>
         </div>
       )}
+      {report && <ReportModal report={report} />}
       {t && <div className={`toast ${t.kind}`}>{t.text}</div>}
     </div>
   )

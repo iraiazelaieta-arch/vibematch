@@ -1,5 +1,6 @@
 // Todas las acciones de la cabina pasan por aquí: UI, teclado y MIDI usan lo mismo.
-import { analyzeBuffer } from './audio/analysis'
+import { create } from 'zustand'
+import { analyzeBuffer, type KeyInfo } from './audio/analysis'
 import type { DeckId } from './audio/deck'
 import { getEngine, hasEngine, type OutputMode, type XfCurve } from './audio/engine'
 import { loadTrackAudio } from './audio/loader'
@@ -40,6 +41,13 @@ export function start() {
   useApp.setState({ started: true })
 }
 
+/** Caché de análisis por pista (BPM, tonalidad, energía) para mostrarlo en la biblioteca. */
+export interface TrackInfo { bpm: number; key: KeyInfo; energy: number }
+export const useTrackInfo = create<Record<string, TrackInfo>>(() => {
+  try { return JSON.parse(localStorage.getItem('vibematch.trackinfo') || '{}') } catch { return {} }
+})
+useTrackInfo.subscribe((s) => localStorage.setItem('vibematch.trackinfo', JSON.stringify(s)))
+
 const loadTokens: Record<DeckId, number> = { A: 0, B: 0 }
 
 export async function loadTrack(id: DeckId, track: Track) {
@@ -65,6 +73,7 @@ export async function loadTrack(id: DeckId, track: Track) {
     const analysis = await analyzeBuffer(buffer)
     if (token !== loadTokens[id]) return
     deck.load(buffer, analysis)
+    useTrackInfo.setState({ [track.id]: { bpm: analysis.bpm, key: analysis.key, energy: analysis.energy } })
     // mantenemos el tempo del fader
     deck.setTempo(useApp.getState().decks[id].tempo)
     setDeck(id, {
@@ -300,7 +309,7 @@ export const ctl = {
       const ext = blob.type.includes('ogg') ? 'ogg' : blob.type.includes('mp4') ? 'm4a' : 'webm'
       const a = document.createElement('a')
       a.href = URL.createObjectURL(blob)
-      a.download = `pintxa-mix-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.${ext}`
+      a.download = `vibematch-mix-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.${ext}`
       a.click()
       toast('Mezcla guardada. ¡Escúchala y busca qué mejorar!')
     } else {

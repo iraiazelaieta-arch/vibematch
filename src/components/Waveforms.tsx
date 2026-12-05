@@ -90,7 +90,6 @@ export function Waveforms() {
 
   useEffect(() => {
     let raf = 0
-    let last = performance.now()
     const draw = () => {
       raf = requestAnimationFrame(draw)
       const cv = ref.current
@@ -105,9 +104,6 @@ export function Waveforms() {
       const g = cv.getContext('2d')!
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
       const e = getEngine()
-      const now = performance.now()
-      training.tick(Math.min(0.1, (now - last) / 1000))
-      last = now
 
       const st = useApp.getState()
       const windowSec = 8 / zoomRef.current
